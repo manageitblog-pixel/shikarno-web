@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Код Байта</title>
+<meta name="theme-color" content="#0B0A1C" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Код Байта">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script>try{var s0=JSON.parse(localStorage.getItem('bait-draws-v1')||'{}').theme||'auto';document.documentElement.setAttribute('data-theme',s0==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):s0);}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* ШІкарно brand: Montserrat + Golos Text, yellow / violet-pink / cyan, robot Байт as the hero.
+   The app fills the screen and never scrolls as a page: every screen is laid out to the viewport.
+   Portrait: one column. Landscape and tablets on their side: two columns (map: profile | chapter, play: canvas | blocks).
+   Light tokens in :root, dark under [data-theme="dark"]; the attribute is always set by script (device setting or the player's choice). */
+:root{
+  --bg0:#F3EFFF; --bg1:#E2D9FF; --surface:#FFFFFF; --surface2:#ECE6FF; --line:#CFC5F5; --shadow:#C3B7EE;
+  --ink:#18123A; --muted:#5E5690; --gold:#9A7400; --staroff:rgba(24,18,58,.2);
+  --yellow:#FFD60A; --violet:#7C5CFF; --pink:#FF4F8B; --cyan:#4CF2FF;
+  --good:#12804A; --warn:#B3261E; --canvas:#FFFFFF; --scrim:rgba(24,18,58,.45);
+  --display:"Montserrat","Arial Black",system-ui,sans-serif;
+  --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --H:100vh;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg0:#0B0A1C; --bg1:#1A1240; --surface:#211A4A; --surface2:#2B2260; --line:#3B3078; --shadow:#150F36;
+  --ink:#F5F3FF; --muted:#B6AFDC; --gold:#FFD60A; --staroff:rgba(255,255,255,.22);
+  --good:#5FE3A1; --warn:#FFB4A8; --canvas:#110E2B; --scrim:rgba(5,4,16,.7);
+  color-scheme:dark;
+}
+@supports (height:100dvh){:root{--H:100dvh}}
+*{box-sizing:border-box}
+/* html, body, #app and dialogs are pinned to all four edges (not sized with vh): on some iPhone home-screen launches
+   with a translucent status bar 100vh/100dvh/innerHeight come out a status bar short and leave a strip at the bottom.
+   When fitWindow() sees that, it adds .fitH and sizes them to the real screen height in --H. */
+html,body{position:fixed;top:0;left:0;right:0;bottom:0;margin:0;overflow:hidden;overscroll-behavior:none}
+html{background:var(--bg1)}
+:root.fitH,:root.fitH body,:root.fitH #app,:root.fitH .modal,:root.fitH #coach{bottom:auto;height:var(--H)}
+body{background:linear-gradient(180deg,var(--bg0),var(--bg1));color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.35;
+  touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+[hidden]{display:none!important}
+p{margin:0}
+h1{font-family:var(--display);font-weight:900;font-size:30px;line-height:1.05;margin:0}
+h1 em{font-style:normal;background:var(--yellow);color:#1B1500;border-radius:10px;padding:0 8px;display:inline-block;transform:rotate(-2deg)}
+h2{font-family:var(--display);font-weight:800;font-size:16px;margin:0}
+#app{position:fixed;top:0;left:0;right:0;bottom:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.screen{height:100%;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:hidden;max-width:1180px}
+.screen.page{overflow-y:auto;max-width:520px}   /* install page in the browser and the name form may scroll */
+
+.btn{border:none;background:var(--surface2);border-radius:14px;padding:10px 14px;font-weight:700;box-shadow:0 4px 0 var(--shadow);min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+.btn.primary{background:var(--yellow);color:#1B1500;box-shadow:0 4px 0 #A88B00}
+.btn.primary:active{box-shadow:0 1px 0 #A88B00}
+.btn.big{font-family:var(--display);font-weight:800;font-size:18px;min-height:54px;width:100%}
+.btn.icon{width:44px;padding:0;flex:none}
+.btn svg{width:22px;height:22px;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.by{color:var(--muted);font-size:14px}
+.by b{color:var(--ink)} .by b i{font-style:normal;background:var(--yellow);color:#1B1500;border-radius:4px;padding:0 3px}
+.bait{display:block;flex:none}
+.float{animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.say{display:flex;gap:8px;align-items:center;min-width:0}
+.bubble{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px 12px;font-weight:500;position:relative;flex:1;min-width:0}
+.bubble.warn{color:var(--warn);border-color:var(--warn);font-weight:700}
+.bubble.good{color:var(--good);border-color:var(--good);font-weight:700}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--surface2);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:none;background:transparent;border-radius:9px;padding:7px 4px;font-weight:700;min-height:38px;font-size:14.5px;min-width:0}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 0 var(--shadow);color:var(--ink)}
+.stars{letter-spacing:1px;font-size:14px;line-height:1;white-space:nowrap}
+.stars i{font-style:normal;color:var(--staroff)}
+.stars i.on{color:var(--gold)}
+
+/* install page (browser) */
+#gate{align-items:center;text-align:center;gap:14px}
+#gate .card{width:100%;text-align:left}
+#gate .langrow,#hello .langrow{align-self:flex-end}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:14px;padding:10px 12px;font-weight:500}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--yellow);color:#1B1500;
+  font-family:var(--display);font-weight:900;display:flex;align-items:center;justify-content:center}
+.steps svg{width:26px;height:26px;flex:none;color:var(--violet)}
+.steps span{flex:1;min-width:0}
+details{width:100%;color:var(--muted);font-size:15px;text-align:left}
+details summary{cursor:pointer;padding:6px 0}
+details .steps{margin-top:6px;color:var(--ink)}
+details p{margin:10px 0 6px;font-weight:700;color:var(--ink)}
+
+/* player setup */
+#hello{justify-content:center;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.field input{background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:11px 14px;font-size:20px;font-weight:700;width:100%}
+.field input:focus{border-color:var(--violet);outline:none}
+.avatars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.avatars button{background:var(--surface2);border:3px solid transparent;border-radius:18px;padding:8px;display:flex;justify-content:center}
+.avatars button[aria-pressed="true"]{border-color:var(--violet);background:var(--surface)}
+.avatars svg{width:100%;height:auto;max-width:84px}
+
+/* home: the player and the worlds */
+#home{max-width:640px}
+.worlds{display:flex;flex-direction:column;gap:10px;grid-area:worlds}
+.world{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:12px;
+  box-shadow:0 4px 0 var(--shadow);min-height:84px;width:100%}
+.world:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+.wicon{flex:none;width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--violet),var(--pink))}
+.wicon svg{width:30px;height:30px}
+.world.maze .wicon{background:linear-gradient(135deg,#0FA3B1,var(--violet))}
+.wtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.wtext b{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.15}
+.wtext small{color:var(--muted);font-size:13.5px;line-height:1.25}
+.wstars{flex:none;color:var(--gold);font-weight:700;font-size:14px;white-space:nowrap}
+.world.locked{box-shadow:none;border-style:dashed;background:transparent;cursor:default}
+.world.locked .wicon{background:var(--line);color:var(--muted)}
+.world.soon{box-shadow:none;border-style:dashed;background:transparent;min-height:60px;color:var(--muted);justify-content:center;font-weight:500;font-size:14.5px}
+.hometip{grid-area:tip}
+@media (min-aspect-ratio:11/10){
+  #home{max-width:1100px;display:grid;grid-template-columns:minmax(250px,36%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px;row-gap:10px;
+    grid-template-areas:"head worlds" "chips worlds" "tip worlds"}
+  .worlds{grid-row:1 / span 3;align-self:start}
+}
+@media (max-height:520px){.world{min-height:64px;padding:8px 12px}.world.soon{display:none}.wicon{width:46px;height:46px}}
+
+/* map of one world */
+#map{max-width:640px}
+#map .mapbar{grid-area:head}
+.mapbar .rank{white-space:nowrap}
+.phead{display:flex;gap:10px;align-items:center;grid-area:head}
+.phead .ava{background:none;border:none;padding:0;border-radius:20px;flex:none}
+.who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.who .name{font-family:var(--display);font-weight:900;font-size:21px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank{color:var(--gold);font-weight:700;font-size:14px}
+.meter{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--pink));border-radius:5px;transition:width .5s}
+.nextrank{font-size:12.5px;color:var(--muted)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-area:chips}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;text-align:center;display:flex;flex-direction:column;min-width:0}
+.chip b{font-family:var(--display);font-weight:900;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip span{font-size:12px;color:var(--muted)}
+.chip.star b{color:var(--gold)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;grid-area:tabs}
+.tab{border:none;border-radius:12px;background:var(--surface2);min-height:44px;font-family:var(--display);font-weight:900;font-size:18px;
+  display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 0 var(--shadow)}
+.tab svg{width:15px;height:15px}
+.tab[aria-pressed="true"]{background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;box-shadow:0 3px 0 #3D2A99}
+.tab.closed{opacity:.55}
+.chapter{grid-area:chap;flex:none}
+.chapter .about{font-size:14px;color:var(--muted);margin-top:-6px}
+.chapter header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chapter .got{font-size:14px;color:var(--gold);font-weight:700;white-space:nowrap}
+.chapter .note{font-size:14px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:460px;margin:0 auto}
+.tile{border-radius:16px;border:none;background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:4px;min-width:0;min-height:0;aspect-ratio:1;box-shadow:0 4px 0 var(--shadow)}
+.tile .num{font-family:var(--display);font-weight:900;font-size:26px;line-height:1}
+.tile.done{background:linear-gradient(135deg,#5A44CF,#C2407C);color:#fff;box-shadow:0 4px 0 #2A1D70}
+.tile.done .stars i{color:rgba(255,255,255,.3)} .tile.done .stars i.on{color:#FFD60A}
+.tile.now{background:var(--yellow);color:#1B1500;box-shadow:0 4px 0 #A88B00;animation:pulse 1.6s ease-in-out infinite}
+.tile.now .stars i{color:rgba(27,21,0,.25)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.tile.locked{background:transparent;border:2px dashed var(--line);color:var(--muted);cursor:default;box-shadow:none}
+.tile svg{width:24px;height:24px}
+.maptip{grid-area:tip;flex:1 1 0;min-height:0;align-items:center;overflow:hidden}
+.maptip .bubble{font-size:15px}
+.mapfoot{display:flex;flex-direction:column;gap:10px;grid-area:foot;margin-top:auto}
+@media (max-height:760px) and (max-aspect-ratio:11/10){
+  .maptip{display:none}
+  .mapfoot{flex-direction:row}
+  .mapfoot .btn{flex:1;min-height:50px;font-size:15px;padding:6px 8px;width:auto}
+  .chapter .about{display:none}
+}
+
+@media (min-aspect-ratio:11/10){
+  #map{max-width:1100px;display:grid;grid-template-columns:minmax(250px,36%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px;row-gap:10px;
+    grid-template-areas:"head tabs" "tip chap" "foot chap";grid-template-rows:auto minmax(0,1fr) auto}
+  .chapter{grid-row:2 / span 2;align-self:start;max-height:100%}
+  .mapfoot{align-self:end;margin-top:0}
+  .tiles{max-width:560px}
+}
+
+/* play */
+#play{--side:min(calc(100vw - 24px),calc(var(--H)*.37),520px)}
+.bar{display:flex;align-items:center;gap:8px;grid-area:bar}
+.lvname{font-family:var(--display);font-weight:800;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taskrow{grid-area:task}
+.taskrow .bubble{font-size:15px}
+.stage{width:var(--side);height:var(--side);margin:0 auto;flex:none;grid-area:stage;position:relative}
+.pct{position:absolute;left:10px;top:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-family:var(--display);font-weight:800;
+  font-size:14px;font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center;pointer-events:none}
+.pct i{width:34px;height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;display:block}
+.pct i b{display:block;height:100%;background:var(--violet);border-radius:3px}
+.pct.full{color:var(--good);border-color:var(--good)} .pct.full i b{background:var(--good)}
+canvas#cv{width:100%;height:100%;display:block;border-radius:16px;border:2px solid var(--line);background:var(--canvas)}
+.controls{display:flex;gap:8px;grid-area:controls}
+.controls .run{flex:1;font-family:var(--display);font-weight:800;font-size:18px;min-height:48px;white-space:nowrap}
+.controls .btn{min-height:48px}
+.spd{min-width:56px;font-family:var(--display);font-weight:800}
+.editor{grid-area:editor;flex:1 1 0;min-height:0;padding:10px;gap:8px}
+.taskrow .bubble{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.palette{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.pal,.block{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pal{border:none;border-radius:12px;min-height:48px;padding:4px 2px;font-weight:700;font-size:14px;touch-action:none;box-shadow:0 4px 0 rgba(0,0,0,.28);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
+.pal svg{width:22px;height:22px}
+.move{background:var(--violet);color:#fff}
+.turn{background:var(--pink);color:#2A0716}
+.repeat{background:var(--yellow);color:#241C00}
+.pen{background:var(--cyan);color:#04262A}
+.until{background:linear-gradient(135deg,#7C5CFF,#22C7D6);color:#fff}
+.color{background:var(--ink);color:var(--surface)}
+#program{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:2px dashed var(--line);border-radius:14px;padding:6px}
+.list{display:flex;flex-direction:column;gap:5px;min-height:12px}
+.list.root{min-height:100%}
+.list.root:empty::before{content:attr(data-empty);color:var(--muted);font-size:15px;padding:6px}
+.block{border-radius:12px;padding:4px;display:flex;flex-direction:column;gap:5px;border:2.5px solid transparent}
+.block.active{border-color:var(--ink);box-shadow:0 0 0 3px var(--staroff)}
+.block.target{border-color:#241C00;border-style:dashed}
+.block.dragging{opacity:.3}
+.row{display:flex;gap:5px;align-items:center}
+.grip{flex:none;width:36px;height:38px;border:none;border-radius:9px;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.grip svg{width:14px;height:18px;fill:currentColor;opacity:.85}
+.label{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:700;flex:1;min-width:0}
+.label>svg{width:20px;height:20px;flex:none}
+.label select{-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2318123A' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/9px 6px;
+  color:#18123A;border:none;border-radius:8px;padding:6px 19px 6px 7px;font-weight:700;font-size:16px;line-height:1.15;max-width:100%;margin:0}
+.del{flex:none;width:34px;height:38px;border:none;border-radius:9px;background:rgba(0,0,0,.18);font-weight:700;line-height:1}
+.block>.list{background:rgba(0,0,0,.2);border-radius:9px;padding:5px;min-height:40px;margin-left:8px}
+.block>.list:empty::before{content:attr(data-empty);font-size:13.5px;opacity:.85}
+.into{align-self:flex-start;margin-left:8px;border:1.5px dashed currentColor;background:transparent;border-radius:9px;padding:3px 9px;font-size:13.5px;font-weight:700;min-height:30px}
+.dropline{height:8px;border-radius:4px;background:var(--ink);flex:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.45);margin:0}
+.progwrap{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:4px}
+.count{position:absolute;top:-9px;right:12px;background:var(--surface);padding:0 6px;font-size:12.5px;line-height:18px;color:var(--muted);font-variant-numeric:tabular-nums;border-radius:6px}
+@media (max-height:700px) and (max-aspect-ratio:11/10){
+  #play{--side:min(calc(100vw - 24px),calc(var(--H)*.32),520px);gap:8px}
+  .taskrow .bubble{font-size:14px;line-height:1.25;padding:6px 10px}
+  .editor{padding:8px;gap:6px}
+  .pal{min-height:44px}
+}
+@media (min-aspect-ratio:11/10) and (max-height:520px){
+  .maptip{display:none}
+  .chapter{align-self:stretch}
+  .chapter .about{display:none}
+  .tiles{flex:1 1 0;min-height:0;max-width:none;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .tile{aspect-ratio:auto}
+  .controls{gap:6px}
+  .controls .run{font-size:15px;padding:0 6px}
+  .controls .btn.icon,.controls .spd,.controls #clear{width:38px;min-width:38px;padding:0!important;flex:none}
+}
+@media (min-width:700px) and (max-aspect-ratio:11/10){#play{--side:min(calc(100vw - 24px),calc(var(--H)*.46),600px)}}
+@media (min-aspect-ratio:11/10){
+  #play{--side:min(calc(var(--H) - 146px),50vw,680px);display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    column-gap:14px;row-gap:10px;grid-template-areas:"bar bar" "stage task" "stage editor" "controls editor"}
+  .stage{align-self:start}
+}
+@media (min-width:700px) and (min-height:700px){
+  body{font-size:18px}
+  .taskrow .bubble{font-size:17px}
+  .pal{min-height:58px;font-size:16px} .pal svg{width:26px;height:26px}
+  .grip{width:42px;height:44px} .del{width:40px;height:44px}
+  .tile .num{font-size:34px} .stars{font-size:17px}
+  .who .name{font-size:26px}
+}
+
+/* dialogs */
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:70;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;
+  display:flex;flex-direction:column;gap:12px}
+.sheet.win{align-items:center;text-align:center;border:2px solid var(--violet)}
+.bigstars{font-size:46px;letter-spacing:6px;line-height:1}
+.bigstars i{font-style:normal;color:var(--staroff);display:inline-block}
+.bigstars i.on{color:var(--gold);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.bigstars i.on:nth-child(2){animation-delay:.22s}.bigstars i.on:nth-child(3){animation-delay:.44s}
+@keyframes pop{from{transform:scale(.2) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+.newrank{font-family:var(--display);font-weight:900;color:var(--gold);font-size:18px}
+.rbtns{display:flex;gap:8px;width:100%}
+.rbtns .btn{flex:1}
+.setrow{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.setrow .seg{width:100%}
+#hintBtn{position:relative}
+.lampn{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--yellow);color:#1B1500;font-size:12px;
+  font-weight:800;font-family:var(--body);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg0)}
+#hintBtn.nudge{animation:nudge 1.4s ease-in-out infinite;background:var(--yellow);color:#1B1500;box-shadow:0 4px 0 #A88B00}
+@keyframes nudge{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(0)}}
+.lamps{font-weight:700;display:flex;gap:6px;align-items:center}
+.lamps svg{width:20px;height:20px;color:var(--gold)}
+.note{font-size:13.5px;color:var(--muted)}
+.hintbox{background:var(--surface2);border-radius:14px;padding:10px 12px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.pic{display:flex;justify-content:center;background:var(--surface2);border-radius:14px;padding:8px}
+.pic svg{width:100%;max-width:300px;height:auto;display:block}
+.chip.shop{border:1px solid var(--line);cursor:pointer;font:inherit;color:inherit;box-shadow:0 3px 0 var(--shadow)}
+.chip.shop b{display:flex;gap:4px;align-items:center;justify-content:center}
+.chip.shop b svg{width:16px;height:16px;color:var(--gold)}
+.chip.shop span{color:var(--violet);font-weight:700}
+.shophead{display:flex;gap:12px;align-items:center}
+.shophead>div:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.shopgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.shopitem{border:2.5px solid transparent;border-radius:14px;background:var(--surface2);padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.shopitem svg.bait,.shopitem .prev{width:46px;height:46px}
+.shopitem .prev{display:flex;align-items:center;justify-content:center}
+.shopitem .prev svg{width:44px;height:26px}
+.shopitem .tag{font-size:12.5px;font-weight:800;display:flex;gap:3px;align-items:center;line-height:1.1;color:var(--ink)}
+.shopitem .tag svg{width:13px;height:13px;color:var(--gold)}
+.shopitem.own .tag{color:var(--muted)}
+.shopitem{position:relative}
+.shopitem.lock>svg,.shopitem.lock>.prev{opacity:.4;filter:grayscale(.7)}
+.shopitem.lock .tag{color:var(--muted);font-size:10.5px;font-weight:700;text-align:center;line-height:1.05;overflow-wrap:anywhere;min-height:2.1em;align-items:center;justify-content:center}
+.shopitem .lk{position:absolute;top:4px;right:4px;width:18px;height:18px;color:var(--muted)}
+.shopitem .lk svg{width:100%;height:100%}
+.shopitem.on{border-color:var(--violet);background:var(--surface)}
+.shopitem.on .tag{color:var(--good)}
+.shopitem.no{animation:no .35s}
+@keyframes no{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.gain{font-family:var(--display);font-weight:900;font-size:20px;color:var(--good)}
+.saved{font-size:13.5px;color:var(--muted)}
+.newach{display:flex;flex-direction:column;gap:6px;width:100%}
+.badge{display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:14px;padding:8px 10px;text-align:left}
+.badge .medal{flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;display:flex;align-items:center;justify-content:center}
+.badge .medal svg{width:22px;height:22px}
+.badge b{display:block;line-height:1.2}
+.badge small{display:block;color:var(--muted);font-size:13px;line-height:1.25}
+.badge.off{opacity:.5}
+.badge.off .medal{background:var(--line);color:var(--muted)}
+.achlist{display:flex;flex-direction:column;gap:6px}
+.sheet .say .bubble{background:var(--surface2);border:none}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--violet)}
+#coach{position:fixed;top:0;left:0;right:0;bottom:0;z-index:75;pointer-events:none}
+#coach .shade{position:fixed;background:var(--scrim);pointer-events:auto}
+#coach .ring{position:fixed;border:3px solid var(--yellow);border-radius:16px;box-shadow:0 0 0 5px rgba(255,214,10,.35);animation:ring 1.2s ease-in-out infinite}
+@keyframes ring{0%,100%{box-shadow:0 0 0 3px rgba(255,214,10,.45)}50%{box-shadow:0 0 0 9px rgba(255,214,10,.15)}}
+#coach .tip{position:fixed;left:12px;right:12px;margin:0 auto;max-width:380px;background:var(--surface);border:2px solid var(--violet);border-radius:18px;padding:12px;
+  display:flex;flex-direction:column;gap:10px;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#coach .tip .bubble{border:none;padding:0;background:none}
+.tipbtns{display:flex;gap:8px;justify-content:space-between}
+.tipbtns .btn{min-height:40px}
+#toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));margin:0 auto;max-width:380px;z-index:90;pointer-events:none}
+#toast .badge{background:var(--surface);border:2px solid var(--violet);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#toast.in{animation:toast 2.6s ease both}
+@keyframes toast{0%{transform:translateY(-120%);opacity:0}10%,88%{transform:none;opacity:1}100%{transform:translateY(-120%);opacity:0}}
+.pbtns{display:flex;flex-direction:column;gap:6px;flex:none}
+.pbtns .btn{min-height:40px;width:44px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
+@media (prefers-reduced-motion:reduce){.bigstars i.on,.float,.tile.now,#coach .ring,#hintBtn.nudge{animation:none}#toast.in{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- Browser: the game only runs once installed -->
+<section class="screen page" id="gate" hidden>
+  <div class="seg langrow" id="gateLang" role="group" aria-label="Мова / Language"></div>
+  <div id="gateBot" class="float"></div>
+  <h1><span data-t="titleA"></span> <em data-t="titleB"></em></h1>
+  <p class="by"><span data-t="by"></span> <b><i>ШІ</i>карно</b><span data-t="byTail"></span></p>
+  <p data-t="gateIntro"></p>
+  <div class="card">
+    <h2 id="gateTitle"></h2>
+    <p id="gateText"></p>
+    <button class="btn primary big" id="installBtn" type="button" data-t="install" hidden></button>
+    <ol class="steps" id="gateSteps"></ol>
+    <p class="by" id="gateNote"></p>
+  </div>
+  <details><summary data-t="gateOther"></summary><div id="gateOtherBody"></div></details>
+</section>
+
+<!-- First launch: who is playing -->
+<section class="screen page" id="hello" hidden>
+  <div class="seg langrow" id="helloLang" role="group" aria-label="Мова / Language"></div>
+  <div class="say"><div id="helloBot" class="float"></div><div class="bubble" id="helloSay"></div></div>
+  <div class="card">
+    <label class="field" for="nameInput"><span data-t="yourName"></span>
+      <input id="nameInput" type="text" maxlength="14" autocomplete="off">
+    </label>
+    <div class="field"><span data-t="pickBot"></span>
+      <div class="avatars" id="avatars" role="group"></div>
+    </div>
+    <button class="btn primary big" id="helloGo" type="button"></button>
+  </div>
+</section>
+
+<section class="screen" id="home" hidden>
+  <div class="phead">
+    <button class="ava" id="avaBtn" type="button" data-t-aria="editPlayer"></button>
+    <div class="who">
+      <div class="name" id="pname"></div>
+      <div class="rank" id="prank"></div>
+      <div class="meter" aria-hidden="true"><i id="pmeter"></i></div>
+      <div class="nextrank" id="pnext"></div>
+    </div>
+    <div class="pbtns">
+      <button class="btn icon" id="achBtn" type="button" data-t-aria="achievements"></button>
+      <button class="btn icon" id="setBtn" type="button" data-t-aria="settings"></button>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip star"><b id="cStars"></b><span data-t="cStars"></span></div>
+    <button class="chip shop" id="shopBtn" type="button"><b id="cScore"></b><span data-t="toWorkshop"></span></button>
+    <div class="chip"><b id="cStreak"></b><span data-t="cStreak"></span></div>
+  </div>
+  <div class="worlds" id="worlds"></div>
+  <div class="say maptip hometip"><div id="homeBot"></div><div class="bubble" id="homeTip"></div></div>
+</section>
+
+<section class="screen" id="map" hidden>
+  <header class="bar mapbar">
+    <button class="btn icon" id="homeBtn" type="button" data-t-aria="toWorlds"></button>
+    <div class="lvname" id="worldName"></div>
+    <div class="rank" id="worldStars"></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="card chapter" id="chapter"></div>
+  <div class="say maptip"><div id="tipBot"></div><div class="bubble" id="tipText"></div></div>
+  <div class="mapfoot">
+    <button class="btn primary big" id="continueBtn" type="button"></button>
+    <button class="btn" id="freeBtn" type="button" data-t="free"></button>
+  </div>
+</section>
+
+<section class="screen" id="play" hidden>
+  <header class="bar">
+    <button class="btn icon" id="back" type="button" data-t-aria="toLevels"></button>
+    <div class="lvname" id="lvname"></div>
+    <div class="stars" id="lvstars"></div>
+    <button class="btn icon" id="hintBtn" type="button" data-t-aria="help"></button>
+  </header>
+  <div class="say taskrow"><div id="taskBot"></div><div class="bubble" id="task" aria-live="polite"></div></div>
+  <div class="stage"><canvas id="cv" width="400" height="400"></canvas><div class="pct" id="pct" hidden><span id="pctN">0%</span><i><b id="pctBar"></b></i></div></div>
+  <div class="controls">
+    <button class="btn primary run" id="run" type="button"></button>
+    <button class="btn icon" id="reset" type="button" data-t-aria="toStart"></button>
+    <button class="btn spd" id="speed" type="button" data-t-aria="speed"></button>
+    <button class="btn" id="clear" type="button" data-t-aria="clearAria" style="min-width:44px;padding:0 8px"></button>
+  </div>
+  <div class="card editor" id="editor">
+    <div class="palette" id="palette"></div>
+    <div class="progwrap"><div id="program"></div><span class="count" id="count"></span></div>
+  </div>
+</section>
+
+</div>
+
+<div class="modal" id="winModal" hidden>
+  <div class="sheet win" role="dialog" aria-modal="true" aria-labelledby="rtext">
+    <div id="winBot"></div>
+    <div class="bigstars" id="rstars" aria-hidden="true"></div>
+    <p id="rtext"></p>
+    <p class="gain" id="rgain"></p>
+    <p class="newrank" id="rrank" hidden></p>
+    <div class="newach" id="rach" hidden></div>
+    <p class="saved" id="rlamp" data-t="lampGain" hidden></p>
+    <p class="saved" data-t="saved"></p>
+    <div class="rbtns">
+      <button class="btn" id="again" type="button" data-t="again"></button>
+      <button class="btn primary" id="next" type="button"></button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="hintModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hintTitle">
+    <h2 id="hintTitle" data-t="help"></h2>
+    <p class="lamps" id="lampLine"></p>
+    <p class="hintbox" id="hintText" hidden></p>
+    <button class="btn primary" id="hintBuy" type="button"></button>
+    <button class="btn" id="solBtn" type="button"></button>
+    <button class="btn" id="howBtn" type="button" data-t="howItWorks"></button>
+    <p class="note" data-t="lampsInfo"></p>
+    <button class="btn" id="hintClose" type="button" data-t="close"></button>
+  </div>
+</div>
+<div class="modal" id="setModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle" data-t="settings"></h2>
+    <div class="setrow"><span data-t="lang"></span><div class="seg" id="setLang" role="group"></div></div>
+    <div class="setrow"><span data-t="theme"></span><div class="seg" id="setTheme" role="group"></div></div>
+    <div class="setrow"><span data-t="sound"></span><div class="seg" id="setSound" role="group"></div></div>
+    <div class="setrow"><span data-t="statsSet"></span><div class="seg" id="setStats" role="group"></div><span class="note" style="font-weight:400" data-t="statsNote"></span></div>
+    <button class="btn" id="replay" type="button" data-t="replay"></button>
+    <button class="btn" id="wipe" type="button"></button>
+    <button class="btn primary" id="setClose" type="button" data-t="close"></button>
+    <p class="by" style="text-align:center"><span data-t="title"></span> · <span data-t="by"></span> <b><i>ШІ</i>карно</b><span data-t="byTail"></span><br><span id="buildNo"></span></p>
+  </div>
+</div>
+<div class="modal" id="introModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <h2 id="introTitle"></h2>
+    <div class="pic" id="introPic" hidden></div>
+    <div class="say"><div id="introBot"></div><div class="bubble" id="introText" aria-live="polite"></div></div>
+    <div class="dots" id="introDots" aria-hidden="true"></div>
+    <button class="btn primary" id="introNext" type="button"></button>
+  </div>
+</div>
+<div class="modal" id="achModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="achTitle">
+    <h2 id="achTitle"></h2>
+    <p class="by" id="achSum"></p>
+    <div class="achlist" id="achList"></div>
+    <button class="btn primary" id="achClose" type="button" data-t="close"></button>
+  </div>
+</div>
+<div class="modal" id="shopModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="shophead"><div id="shopBot"></div><div><h2 id="shopTitle" data-t="workshop"></h2><p class="lamps" id="shopBal"></p><p class="note" id="shopMsg" aria-live="polite"></p></div></div>
+    <h2 data-t="shopColor"></h2><div class="shopgrid" id="shopColors"></div>
+    <h2 data-t="shopAcc"></h2><div class="shopgrid" id="shopAcc"></div>
+    <h2 data-t="shopTrail"></h2><div class="shopgrid" id="shopTrail"></div>
+    <button class="btn" id="shopLamp" type="button"></button>
+    <button class="btn" id="shopName" type="button" data-t="editPlayer"></button>
+    <button class="btn primary" id="shopClose" type="button" data-t="close"></button>
+  </div>
+</div>
+<div id="coach" hidden>
+  <div class="shade"></div><div class="shade"></div><div class="shade"></div><div class="shade"></div>
+  <div class="ring"></div>
+  <div class="tip" role="dialog" aria-live="polite">
+    <div class="say"><div id="coachBot"></div><div class="bubble" id="coachText"></div></div>
+    <div class="tipbtns">
+      <button class="btn" id="coachSkip" type="button" data-t="skip"></button>
+      <button class="btn primary" id="coachNext" type="button" data-t="next"></button>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+'use strict';
+function $(s){return document.querySelector(s);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+
+/* ---------- words: Ukrainian and English ---------- */
+var T={
+ title:['Код Байта','Byte’s Code'],titleA:['Код','Byte’s'],titleB:['Байта','Code'],by:['гра Майстерні','a game by'],byTail:['',' Workshop'],
+ gateIntro:['Вчися думати як програміст разом із роботом Байтом: складай програми з блоків, малюй, шукай шлях у лабіринті та збирай зірки.','Learn to think like a programmer with Byte the robot: build programs from blocks, draw, find the way through mazes and collect stars.'],
+ gateTitle:['Встанови гру, щоб почати','Install the game to start'],
+ gateText:['Гра працює як застосунок. Це безкоштовно і займає хвилину.','The game runs as an app. It is free and takes a minute.'],
+ install:['Встановити гру','Install the game'],
+ gateAfter:['Після встановлення відкрий «Код Байта» з головного екрана.','After installing, open Byte’s Code from your home screen.'],
+ gateNoBtn:['Не бачиш такої кнопки? Відкрий цю сторінку в {b}, а не всередині месенджера.','Can’t see that button? Open this page in {b}, not inside a messenger app.'],
+ gateOther:['Інший телефон або комп’ютер','Another phone or a computer'],
+ gateDoneT:['Готово! Гру встановлено','Done! The game is installed'],
+ gateDoneX:['Знайди значок «Код Байта» на головному екрані й відкрий гру звідти.','Find the Byte’s Code icon on your home screen and open the game from there.'],
+ ios1:['Натисни кнопку <b>«Поділитися»</b> внизу або вгорі екрана.','Tap the <b>Share</b> button at the bottom or top of the screen.'],
+ ios2:['Обери <b>«На початковий екран»</b> і натисни «Додати».','Choose <b>Add to Home Screen</b>, then tap Add.'],
+ ios3:['Відкрий <b>«Код Байта»</b> з головного екрана.','Open <b>Byte’s Code</b> from your home screen.'],
+ and1:['Відкрий меню браузера (три крапки вгорі).','Open the browser menu (three dots at the top).'],
+ and2:['Обери <b>«Встановити застосунок»</b> або «Додати на головний екран».','Choose <b>Install app</b> or Add to Home screen.'],
+ desk1:['У Chrome або Edge натисни значок встановлення в адресному рядку.','In Chrome or Edge, click the install icon in the address bar.'],
+ desk2:['Підтвердь <b>«Встановити»</b>.','Confirm with <b>Install</b>.'],
+ desk3:['Гра відкриється в окремому вікні.','The game opens in its own window.'],
+ nIos:['iPhone або iPad','iPhone or iPad'],nAnd:['Android','Android'],nDesk:['Комп’ютер','Computer'],
+ helloNew:['Привіт! Я Байт. Як тебе звати?','Hi! I’m Byte. What’s your name?'],
+ helloEdit:['Хочеш інше ім’я чи іншого робота?','Want a new name or a different robot?'],
+ yourName:['Твоє ім’я','Your name'],namePh:['Наприклад, Марко','For example, Alex'],pickBot:['Обери свого робота','Pick your robot'],
+ start:['Почати гру','Start playing'],saveBtn:['Зберегти','Save'],defaultName:['Гравець','Player'],robot:['Робот {n}','Robot {n}'],
+ editPlayer:['Змінити ім’я','Change name'],
+ rank:['Звання: {r}','Rank: {r}'],toRank:['До звання «{r}» ще зірок: {n}','{n} more stars to become {r}'],topRank:['Найвище звання. Усі зірки твої!','Top rank. Every star is yours!'],
+ cStars:['зірок','stars'],cLevels:['рівнів','levels'],cStreak:['днів поспіль','days in a row'],
+ playNow:['Грати: {n}','Play: {n}'],cont:['Продовжити: {n}','Continue: {n}'],allDone:['Усі рівні пройдено! Грати ще','All levels done! Play again'],
+ chapter:['Розділ {n}. {c}','Chapter {n}. {c}'],chapterAria:['Розділ {n}','Chapter {n}'],
+ lockedNote:['Пройди {need} рівнів розділу «{c}», щоб відкрити. Пройдено: {d}.','Finish {need} levels of “{c}” to unlock. Done so far: {d}.'],
+ tileOpen:['{n}, зірок: {s}','{n}, stars: {s}'],tileLocked:['{n}, закрито','{n}, locked'],
+ free:['Вільне малювання','Free drawing'],
+ settings:['Налаштування','Settings'],
+ statsSet:['Надсилати анонімну статистику','Send anonymous statistics'],
+ statsNote:['Лише загальні лічильники: скільки разів гру відкрили і які рівні пройдено чи де було важко. Без імені й без даних про дитину. Так ми бачимо, що покращити.','Only overall counters: how often the game is opened and which levels are done or hard. No name and nothing about your child. It shows us what to improve.'],sound:['Звук','Sound'],on:['Увімкнено','On'],off:['Вимкнено','Off'],
+ theme:['Тема','Theme'],auto:['Як на пристрої','Device'],light:['Світла','Light'],dark:['Темна','Dark'],lang:['Мова','Language'],
+ wipe:['Почати все спочатку','Start over'],wipe2:['Натисни ще раз, щоб стерти всі зірки','Tap again to erase all stars'],close:['Закрити','Close'],
+ run:['Запустити','Run'],stop:['Зупинити','Stop'],toStart:['Повернути робота на початок','Send the robot back to the start'],speed:['Швидкість','Speed'],
+ hint:['Підказка','Hint'],showSol:['Показати розв’язок (буде 1 зірка)','Show the solution (earns 1 star)'],gotIt:['Зрозуміло','Got it'],toLevels:['До рівнів','Levels'],
+ needMove:['Додай хоча б один блок руху.','Add at least one move block.'],
+ solLoaded:['Розв’язок у програмі. Натисни «Запустити».','The solution is in the program. Tap Run.'],
+ freeGood:['Гарний малюнок! Зміни кути чи колір і подивись, що вийде.','Nice drawing! Change the angles or the colour and see what happens.'],
+ freeNone:['Опусти олівець, щоб з’явилась лінія.','Put the pen down to draw a line.'],
+ noLines:['Ліній немає. Перевір, чи опущено олівець.','No lines yet. Check that the pen is down.'],
+ partial:['Початок правильний! Але фігура ще не завершена.','Good start! The shape is not finished yet.'],
+ extra:['Фігура є, але є зайві лінії. Вони червоні й пунктирні.','The shape is there, but there are extra lines. They are red and dashed.'],
+ wrong:['Червоні пунктирні лінії вийшли за фігуру. Перевір кути й довжини.','The red dashed lines went outside the shape. Check the angles and lengths.'],
+ winPeek:['Фігура готова. Це був показаний розв’язок, тому одна зірка. Спробуй скласти програму сам.','Shape done. That was the shown solution, so one star. Try building the program yourself.'],
+ win3:['Три зірки, {name}! Блоків у програмі: {n}.','Three stars, {name}! Blocks used: {n}.'],
+ winLess:['Є! Блоків у програмі: {n}. Для трьох зірок треба не більше ніж {p}.','Done! Blocks used: {n}. For three stars use {p} or fewer.'],
+ newRank:['Нове звання: {r}!','New rank: {r}!'],again:['Ще раз','Again'],next:['Далі','Next'],
+ count:['Блоків: {n}','Blocks: {n}'],par:[' · ★★★ до {p}',' · ★★★ ≤ {p}'],
+ emptyProg:['Натисни блок угорі або перетягни його сюди.','Tap a block above or drag it here.'],emptyRep:['Перетягни блоки сюди','Drag blocks here'],
+ clearAria:['Очистити програму','Clear the program'],tapHere:['Додавати сюди','Add here'],tapDone:['Готово','Done'],clear:['Очистити','Clear'],clear2:['Точно?','Sure?'],
+ forward:['вперед','forward'],back:['назад','back'],right:['праворуч','right'],left:['ліворуч','left'],times:['разів','times'],
+ penUp:['підняти','pen up'],penDown:['опустити','pen down'],
+ cyan:['бірюзовий','cyan'],yellow:['жовтий','yellow'],pink:['рожевий','pink'],violet:['фіолетовий','violet'],green:['зелений','green'],
+ dragBlock:['Перетягнути блок','Drag block'],delBlock:['Видалити блок','Delete block'],
+ palMove:['Вперед на 100','Forward 100'],palRight:['Поворот праворуч на 90','Turn right 90'],palLeft:['Поворот ліворуч на 90','Turn left 90'],
+ palRepeat:['Повторити','Repeat'],palPen:['Олівець','Pen'],palColor:['Колір','Colour'],
+ canvas:['Полотно для малювання','Drawing canvas'],
+ version:['Версія {v}','Version {v}'],
+ toWorlds:['До світів','Worlds'],wDraw:['Байт малює','Byte Draws'],wDrawAbout:['Малюй фігури за допомогою програм','Draw shapes with programs'],
+ wMaze:['Байт шукає шлях','Byte Finds the Way'],wMazeAbout:['Проведи Байта лабіринтом до прапорця','Guide Byte through the maze to the flag'],
+ worldLocked:['Відкриється, коли збереш зірок: {n}. Зараз: {s}.','Opens when you have {n} stars. You have {s}.'],soon:['Нові світи вже будуються','New worlds are being built'],
+ homeTipNew:['Обери світ і вирушаймо!','Pick a world and off we go!'],homeTipLock:['Збери ще зірок: {n}, і відкриється новий світ.','{n} more stars and a new world opens.'],
+ homeTipGo:['У якому світі граємо сьогодні?','Which world shall we play in today?'],
+ tourWorlds:['Це світи. У кожному свої завдання, а зірки спільні.','These are the worlds. Each has its own tasks, and the stars are shared.'],
+ tourGoWorld:['Почнімо з малювання. Натисни на цей світ!','Let’s start with drawing. Tap this world!'],
+ mzGoal:['Доведи Байта до прапорця.','Guide Byte to the flag.'],mzGems:['Дорогою збери всі кристали.','Collect every crystal on the way.'],
+ bump:['Бум! Там стіна. Порахуй клітинки ще раз.','Bump! There is a wall. Count the squares again.'],
+ mzNoGoal:['Байт не дійшов до прапорця. Програма має закінчитися на ньому.','Byte did not reach the flag. The program must end on it.'],
+ mzNoGems:['До прапорця дійшли, але лишилися кристали.','You reached the flag, but some crystals are left.'],
+ untilWall:['до стіни','to the wall'],palUntil:['Вперед до стіни','Forward to the wall'],replay:['Показати навчання ще раз','Show the tutorial again'],
+ tourMe:['Це ти! Тут твоє звання, зірки й гвинтики з усіх світів.','This is you! Your rank, stars and bolts from all the worlds are here.'],
+ tourTabs:['Це розділи. Нові відкриваються, коли проходиш рівні. Їх можна гортати пальцем.','These are the chapters. New ones open as you finish levels. You can swipe between them.'],
+ tourLevels:['Це рівні. Жовтий наступний, а зірочки показують, як добре ти пройшов рівень.','These are the levels. The yellow one is next, and stars show how well you did.'],
+ tourGo:['Натискай цю кнопку, щоб грати далі. Поїхали!','Tap this button to keep playing. Let’s go!'],
+ edge:['Ой, далі край полотна! Зменш крок або поверни раніше.','Oops, that is the edge of the canvas! Use a shorter step or turn earlier.'],
+ filled:['Намальовано {n}% фігури','{n}% of the shape drawn'],
+ tipStart:['Почни з першого рівня. Я покажу, що робити!','Start with the first level. I will show you what to do!'],
+ tipNext:['Далі на тебе чекає «{n}».','Next up: “{n}”.'],
+ tipChapter:['Ще рівнів: {k}, і відкриється розділ «{c}».','{k} more levels and the “{c}” chapter opens.'],
+ tipAll:['Усі рівні пройдено! Спробуй зібрати три зірки на кожному.','All levels done! Try to get three stars on each one.'],cScore:['гвинтиків','bolts'],toWorkshop:['гардероб ›','wardrobe ›'],workshop:['Гардероб Байта','Byte’s wardrobe'],bolts:['Гвинтиків: {n}','Bolts: {n}'],
+ shopInfo:['Гвинтики дають за зірки. Витрачай їх на вигляд Байта. Нові речі відкриваються з новими званнями.','You earn bolts for stars. Spend them on Byte’s look. New things open with new ranks.'],
+ shopColor:['Колір','Colour'],shopAcc:['Прикраси','Accessories'],shopTrail:['Слід на полотні','Trail on the canvas'],
+ shopLamp:['Купити лампочку · {p} гвинтиків','Buy a light bulb · {p} bolts'],lampFull:['Лампочок уже п’ять, більше не влізе','You already have five light bulbs'],
+ notEnough:['Не вистачає гвинтиків: ще {n}. Проходь рівні!','Not enough bolts: {n} more. Play some levels!'],bought:['Готово! Тепер це твоє.','Done! It is yours now.'],
+ own:['твоє','yours'],fromRank:['з 🏅{r}','from 🏅{r}'],lockedRank:['Відкриється на званні «{r}». Збирай зірки!','Opens at the rank {r}. Collect stars!'],worn:['вдягнено','on'],
+ accNone:['Без прикрас','No accessory'],glasses:['Окуляри','Glasses'],bow:['Метелик','Bow tie'],cap:['Кепка','Cap'],crown:['Корона','Crown'],
+ tSolid:['Звичайний слід','Plain trail'],tDots:['Слід крапками','Dotted trail'],tRainbow:['Веселковий слід','Rainbow trail'],tGlow:['Сяйливий слід','Glowing trail'],
+ colorN:['Колір {n}','Colour {n}'],achievements:['Досягнення','Achievements'],achSum:['Відкрито {a} з {b}. Пройдено рівнів: {d} з {l}.','Unlocked {a} of {b}. Levels done: {d} of {l}.'],
+ achNew:['Нове досягнення','New achievement'],gain:['+{n} гвинтиків','+{n} bolts'],saved:['Прогрес збережено ✓','Progress saved ✓'],
+ winFirst:['Що коротша програма, то більше зірок.','The shorter the program, the more stars.'],
+ skip:['Пропустити','Skip'],howItWorks:['Як це працює?','How does it work?'],
+ help:['Допомога','Help'],lampsLeft:['Лампочок: {n}','Light bulbs: {n}'],
+ lampsInfo:['Нова лампочка з’являється за рівень без підказки. Щодня їх стає щонайменше три.','You earn a light bulb for a level finished without a hint. Each day you get back to at least three.'],
+ buyHint:['Підказка · 1 лампочка','Hint · 1 light bulb'],buySol:['Показати розв’язок · 2 лампочки','Show the solution · 2 light bulbs'],
+ showExample:['Показати приклад','Show an example'],lampGain:['+1 лампочка за рівень без підказки','+1 light bulb for a level without a hint'],
+ tut1:['Це полотно. Світла лінія показує, що треба намалювати. А це я, Байт!','This is the canvas. The pale line shows what to draw. And that’s me, Byte!'],
+ tut2:['Це блоки-команди. Натисни блок «вперед», щоб додати його в програму.','These are command blocks. Tap the “forward” block to add it to the program.'],
+ tut3:['Блок з’явився у програмі. Тут можна змінити число, перетягнути блок за крапки або прибрати хрестиком.','The block is in the program now. Here you can change the number, drag a block by its dots or remove it with the cross.'],
+ tut4:['Тепер натисни «Запустити», і я виконаю програму.','Now tap Run and I will follow the program.'],
+ spotTurn:['Ось блок повороту праворуч. Поруч такий самий ліворуч.','Here is the turn-right block. The turn-left one is next to it.'],
+ spotRepeat:['Ось блок «повторити». Спробуй його!','Here is the repeat block. Try it!'],
+ spotPen:['Ось блок олівця, а поруч блок кольору.','Here is the pen block, and the colour block is next to it.'],
+ spotUntil:['Ось він, блок «до стіни».','Here it is, the “to the wall” block.']
+};
+var INTROS={
+ steps:{n:['Кроки і числа','Steps and numbers'],pics:['steps','cells','cells'],pages:[
+  ['Число в блоці показує, як далеко я проїду. 50 це короткий шлях, 100 удвічі довший, 150 ще довший.','The number in a block is how far I go. 50 is a short trip, 100 is twice as long, 150 is longer still.'],
+  ['Полотно в клітинку. Одна клітинка дорівнює 25. Дві клітинки дають 50, чотири дають 100.','The canvas has a grid. One square is 25. Two squares make 50, four make 100.'],
+  ['Не знаєш, яке число вибрати? Порахуй клітинки вздовж світлої лінії.','Not sure which number to pick? Count the squares along the pale line.']]},
+ turn:{n:['Повороти й кути','Turns and angles'],spot:'#pal-right',spotText:'spotTurn',pics:['dials','dials','sides'],pages:[
+  ['Рожеві блоки повертають мене на місці. Кут показує, наскільки сильно я повертаюся.','Pink blocks turn me on the spot. The angle says how far I turn.'],
+  ['90° це чверть оберту, як кут книжки чи квадрата. 180° це розворот назад. 360° це повний оберт.','90° is a quarter turn, like the corner of a book or a square. 180° turns me right around. 360° is a full spin.'],
+  ['Праворуч і ліворуч рахуються від мене. Дивись, куди показує моя антена: туди я й поїду.','Right and left are from my side. Look where my antenna points: that is where I will go.']]},
+ values:{n:['Числа в блоках','Numbers in blocks'],pages:[
+  ['У кожному блоці є число. Натисни на нього в програмі й вибери інше: наприклад, 50 замість 100.','Every block has a number. Tap it in the program and pick another one: 50 instead of 100, for example.'],
+  ['Так само «праворуч» можна змінити на «ліворуч».','In the same way you can change “right” to “left”.']]},
+ repeat:{n:['Блок «повторити»','The repeat block'],spot:'#pal-repeat',spotText:'spotRepeat',pages:[
+  ['Жовтий блок виконує все, що лежить у ньому, кілька разів поспіль.','The yellow block does everything inside it several times in a row.'],
+  ['Щоб покласти блок усередину, перетягни його за крапки на темне поле. Або натисни «Додавати сюди», а потім блоки вгорі.','To put a block inside, drag it by its dots onto the dark area. Or tap “Add here” and then the blocks above.'],
+  ['Скільки разів повторювати, теж вибираєш ти. Менше блоків у програмі: більше зірок!','You also choose how many times to repeat. Fewer blocks in the program means more stars!']]},
+ back:{n:['Рух назад','Moving back'],pages:[
+  ['У блоці руху можна вибрати «назад». Тоді я їду задом і не повертаюся.','In a move block you can choose “back”. Then I roll backwards without turning.'],
+  ['Так зручно малювати промені: вперед, назад, поворот.','That is handy for rays: forward, back, turn.']]},
+ nested:{n:['Повторення в повторенні','A repeat inside a repeat'],pages:[
+  ['Жовтий блок можна покласти всередину іншого жовтого блока.','You can put a yellow block inside another yellow block.'],
+  ['Внутрішній малює одну фігуру, а зовнішній повторює її кілька разів.','The inner one draws one shape and the outer one repeats it several times.']]},
+ angles:{n:['Нові кути','New angles'],pics:[null,'divide'],pages:[
+  ['У блоці повороту можна вибрати не лише 90°. Є 30°, 60°, 120° та інші.','A turn block is not only 90°. There are 30°, 60°, 120° and more.'],
+  ['Щоб обійти фігуру, я роблю повне коло: 360°. Поділи 360 на кількість кутів і знатимеш поворот.','To go around a shape I make a full circle: 360°. Divide 360 by the number of corners to get the turn.']]},
+ maze:{n:['Лабіринт','The maze'],pages:[
+  ['У цьому світі я шукаю шлях до прапорця. Число в блоці показує, скільки клітинок проїхати.','In this world I look for the way to the flag. The number in a block is how many squares to go.'],
+  ['Дорогою збирай кристали, а в стіни не в’їжджай. Програма має закінчитися на клітинці з прапорцем.','Collect the crystals on the way and do not drive into walls. The program must end on the square with the flag.']]},
+ until:{n:['Блок «до стіни»','The “to the wall” block'],spot:'#pal-until',spotText:'spotUntil',pages:[
+  ['Новий блок! Я їду вперед сам, доки попереду не з’явиться стіна або край поля.','A new block! I keep driving forward until there is a wall or the edge of the field ahead.'],
+  ['Клітинки рахувати не треба. Просто скажи, куди повернути після зупинки.','No need to count squares. Just tell me where to turn after I stop.']]},
+ pen:{n:['Олівець і колір','Pen and colour'],spot:'#pal-pen',spotText:'spotPen',pages:[
+  ['Бірюзовий блок піднімає олівець: я їду, а лінії немає. Потім не забудь опустити його.','The cyan block lifts the pen: I move but draw no line. Remember to put it down again.'],
+  ['Блок кольору міняє колір лінії. На перевірку колір не впливає, тож малюй як подобається.','The colour block changes the line colour. Colour does not affect the check, so draw as you like.']]}
+};
+/* small pictures for the lessons; numbers only, so they work in both languages */
+var PICS={
+ steps:function(){
+  var o='<svg viewBox="0 0 260 112" aria-hidden="true"><g stroke="#7C5CFF" stroke-width="7" stroke-linecap="round">';
+  [[50,22],[100,56],[150,90]].forEach(function(p){o+='<line x1="24" y1="'+p[1]+'" x2="'+(24+p[0])+'" y2="'+p[1]+'"/>';});
+  o+='</g><g fill="currentColor" font-weight="800" font-size="17">';
+  [[50,22],[100,56],[150,90]].forEach(function(p){o+='<text x="'+(40+p[0])+'" y="'+(p[1]+6)+'">'+p[0]+'</text>';});
+  return o+'</g><g fill="#FFD60A"><circle cx="24" cy="22" r="6"/><circle cx="24" cy="56" r="6"/><circle cx="24" cy="90" r="6"/></g></svg>';},
+ cells:function(){
+  var o='<svg viewBox="0 0 260 112" aria-hidden="true"><g stroke="currentColor" stroke-opacity=".28" stroke-width="1">';
+  for(var x=30;x<=230;x+=25)o+='<line x1="'+x+'" y1="10" x2="'+x+'" y2="85"/>';
+  for(var y=10;y<=85;y+=25)o+='<line x1="30" y1="'+y+'" x2="230" y2="'+y+'"/>';
+  o+='</g><line x1="30" y1="60" x2="130" y2="60" stroke="#7C5CFF" stroke-width="7" stroke-linecap="round"/><circle cx="30" cy="60" r="6" fill="#FFD60A"/>';
+  o+='<g fill="currentColor" font-weight="800" font-size="13" text-anchor="middle">';
+  [25,50,75,100].forEach(function(v){o+='<text x="'+(30+v)+'" y="104">'+v+'</text>';});
+  return o+'</g></svg>';},
+ dials:function(){
+  var o='<svg viewBox="0 0 270 112" aria-hidden="true">',cx=[45,135,225],lab=['90°','180°','360°'];
+  var wedge=['M0 0L0 -34A34 34 0 0 1 34 0Z','M0 0L0 -34A34 34 0 0 1 0 34Z',''];
+  cx.forEach(function(x,i){
+    o+='<g transform="translate('+x+' 44)"><circle r="34" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>';
+    o+=i<2?'<path d="'+wedge[i]+'" fill="#FF4F8B"/>':'<circle r="34" fill="#FF4F8B"/>';
+    o+='<line x1="0" y1="0" x2="0" y2="-34" stroke="#FFD60A" stroke-width="4" stroke-linecap="round"/><circle r="4" fill="#FFD60A"/></g>';
+    o+='<text x="'+x+'" y="104" text-anchor="middle" fill="currentColor" font-weight="800" font-size="16">'+lab[i]+'</text>';
+  });
+  return o+'</svg>';},
+ sides:function(){
+  return '<svg viewBox="0 0 260 112" aria-hidden="true"><g transform="translate(130 62)"><line x1="0" y1="-18" x2="0" y2="-34" stroke="#FFD60A" stroke-width="4" stroke-linecap="round"/><circle cy="-38" r="5" fill="#FFD60A"/>'+
+   '<rect x="-24" y="-18" width="48" height="42" rx="13" fill="#7C5CFF"/><rect x="-16" y="-9" width="32" height="24" rx="7" fill="#0B0A1C"/><rect x="-10" y="-3" width="6" height="9" rx="2" fill="#4CF2FF"/><rect x="4" y="-3" width="6" height="9" rx="2" fill="#4CF2FF"/></g>'+
+   '<g fill="none" stroke="#FF4F8B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M168 30a44 44 0 0 1 30 34"/><path d="M188 60l10 6 5-11"/><path d="M92 30a44 44 0 0 0-30 34"/><path d="M72 60l-10 6-5-11"/></g>'+
+   '<g fill="currentColor" font-weight="800" font-size="20" text-anchor="middle"><text x="222" y="98">↻</text><text x="38" y="98">↺</text></g></svg>';},
+ divide:function(){
+  var rows=[[3,120],[4,90],[6,60]],o='<svg viewBox="0 0 260 112" aria-hidden="true"><g fill="currentColor" font-weight="800" font-size="17">';
+  rows.forEach(function(r,i){o+='<text x="70" y="'+(28+i*34)+'">360 ÷ '+r[0]+' = '+r[1]+'°</text>';});
+  o+='</g><g fill="none" stroke="#7C5CFF" stroke-width="3.500" stroke-linejoin="round">';
+  rows.forEach(function(r,i){
+    var pts=[],n=r[0];for(var k=0;k<n;k++){var a=(k/n)*Math.PI*2-Math.PI/2;pts.push((36+13*Math.cos(a)).toFixed(1)+','+(22+i*34+13*Math.sin(a)).toFixed(1));}
+    o+='<polygon points="'+pts.join(' ')+'"/>';
+  });
+  return o+'</g></svg>';}
+};
+var LEVEL_INTRO={m_line:'maze',m_until1:'until',line:'steps',corner:'turn',step:'values',sqrep:'repeat',plus:'back',window:'nested',tri:'angles',dash:'pen'};
+var lang=0;
+function t(key,p){var s=T[key]?T[key][lang]:key;if(p)for(var k in p)s=s.split('{'+k+'}').join(p[k]);return s;}
+function L(pair){return pair[lang];}
+
+/* ---------- Байт, the mascot ---------- */
+var AVATARS=[['#7C5CFF','#FF4F8B'],['#4CF2FF','#7C5CFF'],['#FFD60A','#FF4F8B'],['#FF4F8B','#FFD60A'],
+  ['#5FE3A1','#0FA3B1'],['#FF8A3D','#FF4F8B'],['#3B3078','#7C5CFF'],['#FFD60A','#FF9F0A']];
+var FREE_AVATARS=4;
+var ACC={
+ glasses:'<g fill="none" stroke="#fff" stroke-width="3.500"><circle cx="45" cy="57" r="11.500"/><circle cx="75" cy="57" r="11.500"/><path d="M56.500 57h7"/></g>',
+ bow:'<path d="M60 101l-17-9v18zM60 101l17-9v18z" fill="#FFD60A" stroke="#0B0A1C" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="101" r="5" fill="#FF4F8B" stroke="#0B0A1C" stroke-width="2"/>',
+ cap:'<path d="M20 40a40 30 0 0 1 80 0z" fill="#4CF2FF" stroke="#0B0A1C" stroke-width="2"/><path d="M88 32h22a4.500 4.500 0 0 1 0 9H84z" fill="#0FA3B1" stroke="#0B0A1C" stroke-width="2" stroke-linejoin="round"/>',
+ crown:'<path d="M34 27l3-20 12 11 11-15 11 15 12-11 3 20z" fill="#FFD60A" stroke="#A88B00" stroke-width="2.500" stroke-linejoin="round"/><circle cx="60" cy="19" r="3.500" fill="#FF4F8B"/>'
+};
+/* the wardrobe: things bought with bolts. All of it is looks only.
+   Economy (from .16): 4 bolts a star + 2 for a level without a hint, so the whole game gives 252*4+84*2 = 1176,
+   about 117% of all wardrobe prices (1005). rank = the rank (index in RANKS) an item opens at. */
+var BOLT_STAR=4,BOLT_CLEAN=2,ECON=2;
+var SHOP={
+ colors:[{id:'c4',av:4,price:30},{id:'c5',av:5,price:30},{id:'c6',av:6,price:90,rank:2},{id:'c7',av:7,price:120,rank:2}],
+ acc:[{id:'',n:'accNone',price:0},{id:'glasses',n:'glasses',price:20},{id:'bow',n:'bow',price:25},{id:'cap',n:'cap',price:60,rank:1},{id:'crown',n:'crown',price:260,rank:4}],
+ trail:[{id:'solid',n:'tSolid',price:0},{id:'dots',n:'tDots',price:70,rank:1},{id:'rainbow',n:'tRainbow',price:100,rank:2},{id:'glow',n:'tGlow',price:200,rank:3}],
+ lamp:10
+};
+function shopFind(id){var all=SHOP.colors.concat(SHOP.acc,SHOP.trail);for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null;}
+var gid=0;
+function bait(mood,size,av,acc){
+  var c=AVATARS[av||0]||AVATARS[0],id='bg'+(++gid),face;
+  if(mood==='happy')face='<path d="M38 61l7-7 7 7M68 61l7-7 7 7" fill="none" stroke="#4CF2FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 69q8 7 16 0" fill="none" stroke="#4CF2FF" stroke-width="3.5" stroke-linecap="round"/>';
+  else face='<rect x="40" y="50" width="10" height="14" rx="4" fill="#4CF2FF"/><rect x="70" y="50" width="10" height="14" rx="4" fill="#4CF2FF"/><ellipse cx="60" cy="72" rx="6" ry="3.5" fill="#4CF2FF"/>';
+  return '<svg class="bait" width="'+size+'" height="'+size+'" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'+
+    '<line x1="60" y1="24" x2="60" y2="10" stroke="#FFD60A" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="9" r="6.5" fill="#FFD60A"/>'+
+    '<rect x="6" y="52" width="16" height="28" rx="7" fill="#1A1240" stroke="#FF4F8B" stroke-width="3"/><rect x="98" y="52" width="16" height="28" rx="7" fill="#1A1240" stroke="#7C5CFF" stroke-width="3"/>'+
+    '<rect x="18" y="24" width="84" height="74" rx="24" fill="url(#'+id+')"/><rect x="29" y="38" width="62" height="44" rx="13" fill="#0B0A1C"/>'+face+(ACC[acc]||'')+'</svg>';
+}
+function svg(d,extra){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(extra||'')+'>'+d+'</svg>';}
+var TURN='<path d="M20 5v6h-6"/><path d="M20 11a8 8 0 1 0-2.3 6.2"/>';
+var ICON={
+  move:svg('<path d="M12 20V5M6 11l6-6 6 6"/>'),
+  right:svg(TURN),left:svg('<g transform="translate(24 0) scale(-1 1)">'+TURN+'</g>'),
+  repeat:svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
+  pen:svg('<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>'),
+  color:svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/>'),
+  trash:svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  set:svg('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>'),
+  backArrow:svg('<path d="M15 5l-7 7 7 7"/>'),
+  toStart:svg('<path d="M6 5v14"/><path d="M19 5l-9 7 9 7z"/>'),
+  lock:svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  share:svg('<path d="M12 15V3M8 7l4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/>'),
+  plus:svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>'),
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  down:svg('<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 20h14"/>'),
+  home:svg('<rect x="4" y="4" width="16" height="16" rx="5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/>'),
+  star:svg('<path d="M12 3l2.7 5.600 6.100.8-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.8z"/>'),
+  trophy:svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>'),
+  bolt:svg('<path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z"/><circle cx="12" cy="12" r="3.200"/>'),
+  bulb:svg('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/>'),
+  flag:svg('<path d="M6 21V4"/><path d="M6 5h11l-2.500 4 2.500 4H6"/>'),
+  until:svg('<path d="M12 21V9M7 14l5-5 5 5"/><path d="M5 4h14"/>'),
+  chevron:svg('<path d="M9 5l7 7-7 7"/>'),
+  flame:svg('<path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 1-5 1 1 2 1 3-4z"/>')
+};
+var GRIP='<svg viewBox="0 0 16 20" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="11" cy="4" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="11" cy="16" r="2"/></svg>';
+
+/* ---------- blocks and levels ---------- */
+var uid=0;
+function nid(){return 'b'+(++uid);}
+function M(v,dir){return {type:'move',dir:dir||'forward',val:v};}
+function Bk(v){return M(v,'back');}
+function Rt(v){return {type:'turn',dir:'right',val:v};}
+function Lt(v){return {type:'turn',dir:'left',val:v};}
+function Rep(n,ch){return {type:'repeat',val:n,children:ch};}
+function PU(){return {type:'pen',dir:'up'};}
+function PD(){return {type:'pen',dir:'down'};}
+function clone(list){return list.map(function(n){var c={id:nid(),type:n.type,dir:n.dir,val:n.val};if(n.children)c.children=clone(n.children);return c;});}
+
+var DIST=[25,50,75,100,150,200];
+var ANG=[30,36,45,60,72,90,108,120,135,144,180];
+var REP=[2,3,4,5,6,8,9,10,12];
+var COLORS=['cyan','yellow','pink','violet','green'];
+var BASIC=['move','right','left'],LOOPS=['move','right','left','repeat'],ALL=['move','right','left','repeat','pen','color'];
+
+var DRAW_CHAPTERS=[
+ {n:['Прямі кути','Right angles'],about:['Рух уперед і повороти на 90°','Moving forward and 90° turns'],tools:BASIC,levels:[
+  {id:'line',h:0,sol:[M(100)],n:['Лінія','Line'],
+   t:['Намалюй лінію завдовжки 100 пікселів.','Draw a line 100 pixels long.'],
+   hn:['Досить одного блока «вперед на 100».','One “forward 100” block is enough.']},
+  {id:'corner',h:0,sol:[M(100),Rt(90),M(100)],n:['Кут','Corner'],
+   t:['Намалюй кут: 100 пікселів угору і 100 праворуч.','Draw a corner: 100 pixels up and 100 to the right.'],
+   hn:['Вперед, поворот праворуч на 90, знову вперед.','Forward, turn right 90, forward again.']},
+  {id:'step',h:0,sol:[M(50),Rt(90),M(50),Lt(90),M(50)],n:['Сходинка','Step'],
+   t:['Намалюй сходинку: 50 угору, 50 праворуч і ще 50 угору.','Draw a step: 50 up, 50 right and 50 up again.'],
+   hn:['Зміни 100 на 50. Після повороту праворуч поверни ліворуч, щоб знову дивитися вгору.','Change 100 to 50. After turning right, turn left to face up again.']},
+  {id:'square',h:0,sol:[M(100),Rt(90),M(100),Rt(90),M(100),Rt(90),M(100)],n:['Квадрат','Square'],
+   t:['Намалюй квадрат зі стороною 100 пікселів.','Draw a square with 100-pixel sides.'],
+   hn:['Чотири сторони і три повороти праворуч на 90 між ними.','Four sides with three right turns of 90 between them.']},
+  {id:'rect',h:0,sol:[M(100),Rt(90),M(200),Rt(90),M(100),Rt(90),M(200)],n:['Прямокутник','Rectangle'],
+   t:['Намалюй прямокутник: 100 пікселів угору і 200 убік.','Draw a rectangle: 100 pixels up and 200 across.'],
+   hn:['Сторони чергуються: 100, 200, 100, 200. Кути як у квадрата.','The sides alternate: 100, 200, 100, 200. Same corners as a square.']},
+  {id:'gate',h:0,sol:[M(150),Rt(90),M(100),Rt(90),M(150)],n:['Ворота','Gate'],
+   t:['Намалюй ворота: 150 угору, 100 праворуч і 150 униз.','Draw a gate: 150 up, 100 right and 150 down.'],
+   hn:['Три лінії та два повороти праворуч на 90.','Three lines and two right turns of 90.']},
+  {id:'flag',h:0,sol:[M(150),Rt(90),M(75),Rt(90),M(50),Rt(90),M(75)],n:['Прапорець','Flag'],
+   t:['Намалюй прапорець: щогла 150 пікселів, полотнище 75 на 50.','Draw a flag: a 150-pixel pole and a 75 by 50 flag.'],
+   hn:['Після щогли: праворуч, вперед на 75, праворуч, вперед на 50, праворуч, вперед на 75.','After the pole: right, forward 75, right, forward 50, right, forward 75.']},
+  {id:'stairs3',h:0,sol:[M(50),Rt(90),M(50),Lt(90),M(50),Rt(90),M(50),Lt(90),M(50),Rt(90),M(50)],n:['Три сходинки','Three steps'],
+   t:['Намалюй три сходинки. Кожна: 50 угору і 50 праворуч.','Draw three steps. Each one: 50 up and 50 right.'],
+   hn:['Одна сходинка: вперед на 50, праворуч, вперед на 50, ліворуч. Зроби так тричі.','One step: forward 50, right, forward 50, left. Do it three times.']},
+  {id:'snake',h:0,sol:[M(100),Rt(90),M(50),Rt(90),M(100),Lt(90),M(50),Lt(90),M(100)],n:['Змійка','Snake'],
+   t:['Намалюй змійку: 100 угору, 50 праворуч, 100 униз, 50 праворуч і 100 угору.','Draw a snake: 100 up, 50 right, 100 down, 50 right and 100 up.'],
+   hn:['Два повороти праворуч, потім два ліворуч.','Two right turns, then two left turns.']},
+  {id:'letterT',h:0,sol:[M(150),Lt(90),M(50),Rt(180),M(100)],n:['Літера Т','Letter T'],
+   t:['Намалюй літеру Т: ніжка 150 пікселів, перекладина 100.','Draw the letter T: a 150-pixel stem and a 100-pixel bar.'],
+   hn:['Нагорі поверни ліворуч, пройди 50, розвернися на 180 і пройди 100.','At the top turn left, go 50, turn around by 180 and go 100.']},
+  {id:'hill',h:0,sol:[M(50),Rt(90),M(50),Lt(90),M(50),Rt(90),M(50),Rt(90),M(50),Lt(90),M(50),Rt(90),M(50)],n:['Гірка','Hill'],
+   t:['Намалюй гірку: дві сходинки вгору і дві вниз, усі по 50 пікселів.','Draw a hill: two steps up and two steps down, all 50 pixels.'],
+   hn:['Угору: вперед, праворуч, вперед, ліворуч. Нагорі поверни праворуч двічі через одну лінію, і сходинки підуть униз.','Up: forward, right, forward, left. At the top the turns flip, and the steps go down.']},
+  {id:'crown',h:0,sol:[M(100),Rt(90),M(50),Rt(90),M(50),Lt(90),M(50),Lt(90),M(50),Rt(90),M(50),Rt(90),M(100)],n:['Вежа','Tower'],
+   t:['Намалюй вежу: стіни по 100 пікселів, а зверху виїмка 50 на 50.','Draw a tower: 100-pixel walls with a 50 by 50 notch on top.'],
+   hn:['Стіна вгору, праворуч 50, униз 50, праворуч 50, угору 50, праворуч 50 і стіна вниз.','Wall up, right 50, down 50, right 50, up 50, right 50 and the wall down.']}
+ ]},
+ {n:['Повторення','Loops'],about:['Блок «повторити»: програми стають коротшими','The repeat block: programs get shorter'],tools:LOOPS,levels:[
+  {id:'sqrep',h:0,sol:[Rep(4,[M(100),Rt(90)])],n:['Квадрат за три блоки','Square in three blocks'],
+   t:['Новий блок «повторити»! Намалюй квадрат зі стороною 100 лише трьома блоками.','A new block: repeat! Draw a square with 100-pixel sides using only three blocks.'],
+   hn:['Візьми «повторити» на 4 рази і поклади всередину «вперед на 100» та «праворуч на 90».','Take “repeat” 4 times and put “forward 100” and “right 90” inside.']},
+  {id:'bigsq',h:0,sol:[Rep(4,[M(200),Rt(90)])],n:['Великий квадрат','Big square'],
+   t:['Намалюй великий квадрат зі стороною 200 пікселів.','Draw a big square with 200-pixel sides.'],
+   hn:['Те саме повторення, тільки вперед на 200.','The same loop, but forward 200.']},
+  {id:'rectrep',h:0,sol:[Rep(2,[M(100),Rt(90),M(200),Rt(90)])],n:['Прямокутник коротко','Short rectangle'],
+   t:['Намалюй прямокутник 100 на 200 за допомогою повторення.','Draw a 100 by 200 rectangle using repeat.'],
+   hn:['Половина прямокутника: 100, поворот, 200, поворот. Повтори двічі.','Half a rectangle: 100, turn, 200, turn. Repeat twice.']},
+  {id:'stairs5',h:0,sol:[Rep(5,[M(50),Rt(90),M(50),Lt(90)])],n:['Довгі сходи','Long stairs'],
+   t:['Намалюй сходи з п’яти сходинок по 50 пікселів.','Draw stairs with five steps of 50 pixels.'],
+   hn:['Одна сходинка: вперед 50, праворуч, вперед 50, ліворуч. Повтори 5 разів.','One step: forward 50, right, forward 50, left. Repeat 5 times.']},
+  {id:'plus',h:0,sol:[Rep(4,[M(100),Bk(100),Rt(90)])],n:['Плюс','Plus'],
+   t:['Намалюй плюс: чотири лінії по 100 пікселів із центру.','Draw a plus: four 100-pixel lines from the centre.'],
+   hn:['Вперед на 100, назад на 100, поворот на 90. І так чотири рази.','Forward 100, back 100, turn 90. Four times.']},
+  {id:'wall',h:0,sol:[Rep(3,[M(50),Rt(90),M(50),Rt(90),M(50),Lt(90),M(50),Lt(90)])],n:['Фортечна стіна','Castle wall'],
+   t:['Намалюй три зубці фортечної стіни. Усі відрізки по 50 пікселів.','Draw three teeth of a castle wall. Every line is 50 pixels.'],
+   hn:['Один зубець: вперед, праворуч, вперед, праворуч, вперед, ліворуч, вперед, ліворуч.','One tooth: forward, right, forward, right, forward, left, forward, left.']},
+  {id:'comb',h:0,sol:[Rep(4,[M(100),Bk(100),Rt(90),M(50),Lt(90)])],n:['Гребінець','Comb'],
+   t:['Намалюй гребінець: чотири зубці по 100 пікселів через кожні 50.','Draw a comb: four 100-pixel teeth, 50 pixels apart.'],
+   hn:['Зубець: вперед на 100 і назад на 100. Потім праворуч, вперед на 50, ліворуч.','A tooth: forward 100 and back 100. Then right, forward 50, left.']},
+  {id:'window',h:0,sol:[Rep(4,[Rep(4,[M(100),Rt(90)]),Rt(90)])],n:['Вікно','Window'],
+   t:['Намалюй вікно з чотирьох квадратів зі стороною 100.','Draw a window made of four squares with 100-pixel sides.'],
+   hn:['Поклади повторення всередину повторення: намалюй квадрат, поверни праворуч на 90, і так чотири рази.','Put a repeat inside a repeat: draw a square, turn right 90, four times.']},
+  {id:'fence',h:0,sol:[Rep(3,[M(100),Rt(90),M(50),Rt(90),M(100),Lt(90),M(50),Lt(90)])],n:['Високий паркан','Tall fence'],
+   t:['Намалюй паркан із трьох високих зубців: 100 угору, 50 убік, 100 униз, 50 убік.','Draw a fence with three tall teeth: 100 up, 50 across, 100 down, 50 across.'],
+   hn:['Як фортечна стіна, тільки вгору й униз по 100.','Like the castle wall, but 100 up and down.']},
+  {id:'bowtie',h:0,sol:[Rep(2,[Rep(4,[M(100),Rt(90)]),Rt(180)])],n:['Метелик із квадратів','Square bow tie'],
+   t:['Намалюй два квадрати зі стороною 100, які торкаються кутами.','Draw two squares with 100-pixel sides that touch at a corner.'],
+   hn:['Квадрат повторенням, потім розворот на 180. Усе це двічі.','A square with repeat, then turn around by 180. All of it twice.']},
+  {id:'corners',h:0,sol:[Rep(4,[M(200),Rt(90),Rep(4,[M(50),Rt(90)])])],n:['Квадрат із кутиками','Square with corners'],
+   t:['Намалюй квадрат зі стороною 200, а в кожному куті маленький квадрат зі стороною 50.','Draw a square with 200-pixel sides and a small 50-pixel square in every corner.'],
+   hn:['Сторона 200, поворот праворуч, потім маленький квадрат повторенням. І так чотири рази.','A 200 side, turn right, then a small square with repeat. Four times.']},
+  {id:'flags',h:0,sol:[Rep(4,[M(100),Rt(90),M(50),Rt(90),M(50),Rt(90),M(50),Lt(90),M(50),Lt(90)])],n:['Вітрячок із прапорців','Flag pinwheel'],
+   t:['Намалюй чотири прапорці з одного центру: щогла 100, полотнище 50 на 50.','Draw four flags from one centre: a 100-pixel pole and a 50 by 50 flag.'],
+   hn:['Прапорець: вперед 100, праворуч, 50, праворуч, 50, праворуч, 50. Потім ліворуч, 50 до центру і ще раз ліворуч.','A flag: forward 100, right, 50, right, 50, right, 50. Then left, 50 back to the centre and left again.']}
+ ]},
+ {n:['Кути й багатокутники','Angles and polygons'],about:['Трикутники, шестикутники, зірки','Triangles, hexagons, stars'],tools:LOOPS,levels:[
+  {id:'tri',h:30,sol:[Rep(3,[M(100),Rt(120)])],n:['Трикутник','Triangle'],
+   t:['Тепер кути не лише прямі. Намалюй трикутник зі сторонами по 100 пікселів.','Angles are not only right angles now. Draw a triangle with 100-pixel sides.'],
+   hn:['Три повороти разом дають повне коло, 360 градусів. 360 поділити на 3 буде 120.','Three turns make a full circle, 360 degrees. 360 divided by 3 is 120.']},
+  {id:'hex',h:0,sol:[Rep(6,[M(100),Rt(60)])],n:['Шестикутник','Hexagon'],
+   t:['Намалюй шестикутник зі сторонами 100 пікселів.','Draw a hexagon with 100-pixel sides.'],
+   hn:['Шість сторін і шість поворотів. 360 поділити на 6 буде 60.','Six sides and six turns. 360 divided by 6 is 60.']},
+  {id:'rhomb',h:330,sol:[Rep(2,[M(100),Rt(60),M(100),Rt(120)])],n:['Ромб','Rhombus'],
+   t:['Намалюй ромб зі сторонами 100 пікселів і гострими кутами 60 градусів.','Draw a rhombus with 100-pixel sides and sharp angles of 60 degrees.'],
+   hn:['Повороти чергуються: праворуч на 60, потім праворуч на 120. І так двічі.','The turns alternate: right 60, then right 120. Twice.']},
+  {id:'pent',h:54,sol:[Rep(5,[M(100),Rt(72)])],n:['П’ятикутник','Pentagon'],
+   t:['Намалюй п’ятикутник зі сторонами 100 пікселів.','Draw a pentagon with 100-pixel sides.'],
+   hn:['360 поділити на 5 буде 72.','360 divided by 5 is 72.']},
+  {id:'oct',h:0,sol:[Rep(8,[M(75),Rt(45)])],n:['Восьмикутник','Octagon'],
+   t:['Намалюй восьмикутник зі сторонами 75 пікселів.','Draw an octagon with 75-pixel sides.'],
+   hn:['360 поділити на 8 буде 45.','360 divided by 8 is 45.']},
+  {id:'house',h:0,sol:[M(100),Rt(30),M(100),Rt(120),M(100),Rt(30),M(100),Rt(90),M(100)],n:['Будиночок','House'],
+   t:['Намалюй будиночок: стіни по 100 пікселів і дах із двох сторін по 100.','Draw a house: 100-pixel walls and a roof with two 100-pixel sides.'],
+   hn:['Стіна вгору, праворуч на 30 і перша сторона даху. На вершині праворуч на 120. Перед другою стіною знову праворуч на 30.','Wall up, right 30 and the first roof side. At the top turn right 120. Before the second wall, right 30 again.']},
+  {id:'star',h:90,sol:[Rep(5,[M(150),Rt(144)])],n:['Зірка','Star'],
+   t:['Намалюй п’ятикутну зірку. Кожна лінія має довжину 150 пікселів.','Draw a five-pointed star. Each line is 150 pixels long.'],
+   hn:['П’ять ліній, після кожної праворуч на 144.','Five lines, turn right 144 after each.']},
+  {id:'circle',h:0,sol:[Rep(12,[M(50),Rt(30)])],n:['Майже коло','Almost a circle'],
+   t:['Намалюй дванадцятикутник зі сторонами 50 пікселів. Він схожий на коло.','Draw a 12-sided shape with 50-pixel sides. It looks like a circle.'],
+   hn:['360 поділити на 12 буде 30.','360 divided by 12 is 30.']},
+  {id:'deca',h:0,sol:[Rep(10,[M(50),Rt(36)])],n:['Десятикутник','Decagon'],
+   t:['Намалюй десятикутник зі сторонами 50 пікселів.','Draw a 10-sided shape with 50-pixel sides.'],
+   hn:['360 поділити на 10 буде 36.','360 divided by 10 is 36.']},
+  {id:'hourglass',h:30,sol:[Rep(2,[Rep(3,[M(100),Rt(120)]),Rt(180)])],n:['Пісочний годинник','Hourglass'],
+   t:['Намалюй два трикутники зі стороною 100, які торкаються вершинами.','Draw two triangles with 100-pixel sides that touch at a point.'],
+   hn:['Трикутник повторенням, потім розворот на 180. Усе це двічі.','A triangle with repeat, then turn around by 180. All of it twice.']},
+  {id:'peaks',h:30,sol:[Rep(3,[M(100),Rt(120),M(100),Lt(120)])],n:['Гори','Mountains'],
+   t:['Намалюй три гірські вершини. Кожен схил 100 пікселів.','Draw three mountain peaks. Every slope is 100 pixels.'],
+   hn:['Угору 100, праворуч на 120, униз 100, ліворуч на 120. Повтори тричі.','Up 100, right 120, down 100, left 120. Repeat three times.']},
+  {id:'star10',h:90,sol:[Rep(10,[M(150),Rt(108)])],n:['Зірка на десять променів','Ten-point star'],
+   t:['Намалюй зірку з десяти ліній по 150 пікселів.','Draw a star from ten 150-pixel lines.'],
+   hn:['Після кожної лінії праворуч на 108.','Turn right 108 after each line.']}
+ ]},
+ {n:['Олівець і візерунки','Pen and patterns'],about:['Олівець, кольори та візерунки','Pen, colours and patterns'],tools:ALL,levels:[
+  {id:'dash',h:90,sol:[Rep(4,[M(50),PU(),M(25),PD()])],n:['Пунктир','Dashed line'],
+   t:['Нові блоки: олівець і колір! Намалюй чотири рисочки по 50 із проміжками по 25.','New blocks: pen and colour! Draw four 50-pixel dashes with 25-pixel gaps.'],
+   hn:['Рисочка, підняти олівець, вперед на 25, опустити олівець. Повтори 4 рази.','A dash, pen up, forward 25, pen down. Repeat 4 times.']},
+  {id:'twosq',h:0,sol:[Rep(2,[Rep(4,[M(100),Rt(90)]),PU(),Rt(90),M(150),Lt(90),PD()])],n:['Два квадрати','Two squares'],
+   t:['Намалюй два квадрати зі стороною 100. Між ними має бути 50 пікселів.','Draw two squares with 100-pixel sides, 50 pixels apart.'],
+   hn:['Після квадрата підніми олівець, праворуч, вперед на 150, ліворуч, опусти олівець. Усе це повтори двічі.','After a square: pen up, right, forward 150, left, pen down. Repeat all of it twice.']},
+  {id:'rays',h:0,sol:[Rep(12,[M(100),Bk(100),Rt(30)])],n:['Сонечко','Sun'],
+   t:['Намалюй сонечко з дванадцяти променів по 100 пікселів.','Draw a sun with twelve 100-pixel rays.'],
+   hn:['Промінь: вперед на 100 і назад на 100. Потім праворуч на 30.','A ray: forward 100 and back 100. Then right 30.']},
+  {id:'spiral',h:0,sol:[M(25),Rt(90),M(50),Rt(90),M(75),Rt(90),M(100),Rt(90),M(150),Rt(90),M(200)],n:['Спіраль','Spiral'],
+   t:['Намалюй спіраль. Лінії щоразу довші: 25, 50, 75, 100, 150, 200.','Draw a spiral. Each line is longer: 25, 50, 75, 100, 150, 200.'],
+   hn:['Після кожної лінії праворуч на 90. Повторення тут не допоможе, бо довжини різні.','Turn right 90 after each line. Repeat won’t help here, the lengths differ.']},
+  {id:'sqflower',h:0,sol:[Rep(8,[Rep(4,[M(75),Rt(90)]),Rt(45)])],n:['Квітка з квадратів','Square flower'],
+   t:['Намалюй квітку з восьми квадратів зі стороною 75.','Draw a flower of eight squares with 75-pixel sides.'],
+   hn:['Намалюй квадрат повторенням, поверни праворуч на 45. Усе це повтори 8 разів.','Draw a square with repeat, turn right 45. Repeat all of it 8 times.']},
+  {id:'trihex',h:0,sol:[Rep(6,[Rep(3,[M(100),Rt(120)]),Rt(60)])],n:['Шість трикутників','Six triangles'],
+   t:['Намалюй шестикутник, складений із шести трикутників зі стороною 100.','Draw a hexagon made of six triangles with 100-pixel sides.'],
+   hn:['Трикутник повторенням, потім праворуч на 60. І так шість разів.','A triangle with repeat, then right 60. Six times.']},
+  {id:'hexflower',h:0,sol:[Rep(6,[Rep(6,[M(50),Rt(60)]),Rt(60)])],n:['Квітка з шестикутників','Hexagon flower'],
+   t:['Намалюй квітку із шести шестикутників зі стороною 50.','Draw a flower of six hexagons with 50-pixel sides.'],
+   hn:['Шестикутник повторенням, потім праворуч на 60. І так шість разів.','A hexagon with repeat, then right 60. Six times.']},
+  {id:'hexrow',h:0,sol:[Rep(3,[Rep(6,[M(50),Rt(60)]),PU(),Rt(90),M(100),Lt(90),PD()])],n:['Три шестикутники','Three hexagons'],
+   t:['Намалюй у ряд три шестикутники зі стороною 50. Кожен на 100 пікселів правіше.','Draw three hexagons in a row with 50-pixel sides, each 100 pixels further right.'],
+   hn:['Шестикутник, підняти олівець, праворуч на 90, вперед на 100, ліворуч на 90, опустити. Повтори тричі.','Hexagon, pen up, right 90, forward 100, left 90, pen down. Repeat three times.']},
+  {id:'dashsq',h:0,sol:[Rep(4,[Rep(2,[M(50),PU(),M(25),PD()]),Rt(90)])],n:['Пунктирний квадрат','Dashed square'],
+   t:['Намалюй квадрат із рисочок: на кожній стороні дві рисочки по 50 з проміжками по 25.','Draw a square out of dashes: two 50-pixel dashes with 25-pixel gaps on each side.'],
+   hn:['Сторона: двічі повторити рисочку з проміжком. Потім праворуч на 90. І так чотири рази.','A side: repeat a dash with a gap twice. Then right 90. Four times.']},
+  {id:'stripes',h:0,sol:[Rep(3,[M(150),PU(),Bk(150),Rt(90),M(50),Lt(90),PD()])],n:['Три смужки','Three stripes'],
+   t:['Намалюй три смужки по 150 пікселів на відстані 50 одна від одної.','Draw three 150-pixel stripes, 50 pixels apart.'],
+   hn:['Смужка, підняти олівець, назад 150, праворуч, вперед 50, ліворуч, опустити. Повтори тричі.','A stripe, pen up, back 150, right, forward 50, left, pen down. Repeat three times.']},
+  {id:'target',h:0,sol:[Rep(4,[M(100),Rt(90)]),PU(),Bk(50),Lt(90),M(50),Rt(90),PD(),Rep(4,[M(200),Rt(90)])],n:['Квадрат у квадраті','Square in a square'],
+   t:['Намалюй квадрат зі стороною 100, а навколо нього квадрат зі стороною 200.','Draw a square with 100-pixel sides and a 200-pixel square around it.'],
+   hn:['Малий квадрат. Потім підніми олівець, назад 50, ліворуч, вперед 50, праворуч, опусти олівець і малюй великий.','The small square. Then pen up, back 50, left, forward 50, right, pen down and draw the big one.']},
+  {id:'glow',h:0,sol:[Rep(12,[PU(),M(50),PD(),M(50),PU(),Bk(100),Rt(30)])],n:['Сяйво','Glow'],
+   t:['Намалюй дванадцять променів, які починаються за 50 пікселів від центру і мають довжину 50.','Draw twelve rays that start 50 pixels from the centre and are 50 pixels long.'],
+   hn:['Підняти олівець, вперед 50, опустити, вперед 50, підняти, назад 100, праворуч на 30.','Pen up, forward 50, pen down, forward 50, pen up, back 100, right 30.']}
+ ]},
+ {n:['Шедеври','Masterpieces'],about:['Найскладніші малюнки','The hardest drawings'],tools:ALL,levels:[
+  {id:'pyramid',h:0,sol:[Rep(3,[M(50),Rt(90),M(50),Lt(90)]),Rt(90),Rep(3,[M(50),Rt(90),M(50),Lt(90)])],n:['Піраміда','Pyramid'],
+   t:['Намалюй піраміду: три сходинки вгору і три вниз, усі по 50 пікселів.','Draw a pyramid: three steps up and three down, all 50 pixels.'],
+   hn:['Сходи вгору повторенням. Потім праворуч на 90 і ті самі сходи ще раз: тепер вони підуть униз.','Stairs up with repeat. Then right 90 and the same stairs again: now they go down.']},
+  {id:'growsq',h:0,sol:[Rep(4,[M(50),Rt(90)]),Rep(4,[M(100),Rt(90)]),Rep(4,[M(150),Rt(90)]),Rep(4,[M(200),Rt(90)])],n:['Квадрати ростуть','Growing squares'],
+   t:['Намалюй з одного кута чотири квадрати: зі сторонами 50, 100, 150 і 200.','From one corner draw four squares with sides 50, 100, 150 and 200.'],
+   hn:['Чотири повторення одне за одним. У кожному свій розмір кроку.','Four repeats one after another, each with its own step size.']},
+  {id:'windmill',h:0,sol:[Rep(4,[Rep(3,[M(100),Rt(120)]),Rt(90)])],n:['Вітряк','Windmill'],
+   t:['Намалюй вітряк із чотирьох трикутників зі стороною 100.','Draw a windmill of four triangles with 100-pixel sides.'],
+   hn:['Трикутник повторенням, потім праворуч на 90. І так чотири рази.','A triangle with repeat, then right 90. Four times.']},
+  {id:'star8',h:90,sol:[Rep(8,[M(150),Rt(135)])],n:['Зірка на вісім променів','Eight-point star'],
+   t:['Намалюй зірку з восьми ліній по 150 пікселів.','Draw a star from eight 150-pixel lines.'],
+   hn:['Після кожної лінії праворуч на 135.','Turn right 135 after each line.']},
+  {id:'ladder',h:0,sol:[Rep(4,[M(50),Rt(90),M(100),Bk(100),Lt(90)]),PU(),Rt(90),M(100),Rt(90),PD(),M(200)],n:['Драбина','Ladder'],
+   t:['Намалюй драбину: дві стійки по 200 пікселів і чотири щаблі по 100 через кожні 50.','Draw a ladder: two 200-pixel rails and four 100-pixel rungs every 50 pixels.'],
+   hn:['Повтори 4 рази: вперед 50, праворуч, вперед 100, назад 100, ліворуч. Потім підніми олівець, праворуч, вперед 100, праворуч, опусти олівець і вперед на 200.','Repeat 4 times: forward 50, right, forward 100, back 100, left. Then pen up, right, forward 100, right, pen down, forward 200.']},
+  {id:'rhombflower',h:0,sol:[Rep(6,[Rep(2,[M(75),Rt(60),M(75),Rt(120)]),Rt(60)])],n:['Квітка з ромбів','Rhombus flower'],
+   t:['Намалюй квітку із шести ромбів зі стороною 75.','Draw a flower of six rhombuses with 75-pixel sides.'],
+   hn:['Ромб: двічі повторити вперед 75, праворуч 60, вперед 75, праворуч 120. Після ромба праворуч на 60. Усе це шість разів.','A rhombus: repeat twice forward 75, right 60, forward 75, right 120. After it turn right 60. Six times.']},
+  {id:'lace',h:0,sol:[Rep(10,[Rep(5,[M(75),Rt(72)]),Rt(36)])],n:['Мереживо','Lace'],
+   t:['Намалюй мереживо з десяти п’ятикутників зі стороною 75.','Draw lace from ten pentagons with 75-pixel sides.'],
+   hn:['П’ятикутник повторенням (поворот 72), потім праворуч на 36. І так десять разів.','A pentagon with repeat (turn 72), then right 36. Ten times.']},
+  {id:'octflower',h:0,sol:[Rep(8,[Rep(8,[M(50),Rt(45)]),Rt(45)])],n:['Квітка з восьмикутників','Octagon flower'],
+   t:['Намалюй квітку з восьми восьмикутників зі стороною 50.','Draw a flower of eight octagons with 50-pixel sides.'],
+   hn:['Восьмикутник повторенням (поворот 45), потім праворуч на 45. І так вісім разів.','An octagon with repeat (turn 45), then right 45. Eight times.']},
+  {id:'street',h:0,sol:[Rep(3,[M(50),Rt(30),M(50),Rt(120),M(50),Rt(30),M(50),Rt(90),M(50),PU(),Rt(180),M(75),Lt(90),PD()])],n:['Вулиця','Street'],
+   t:['Намалюй три будиночки в ряд: стіни й дах по 50 пікселів, між будиночками 25.','Draw three houses in a row: 50-pixel walls and roof, 25 pixels between houses.'],
+   hn:['Будиночок як у розділі 3, тільки по 50. Потім підняти олівець, розворот на 180, вперед 75, ліворуч, опустити.','A house like in chapter 3, but with 50. Then pen up, turn around by 180, forward 75, left, pen down.']},
+  {id:'starwheel',h:0,sol:[Rep(5,[Rep(5,[M(75),Rt(144)]),Rt(72)])],n:['Зоряне колесо','Star wheel'],
+   t:['Намалюй колесо з п’яти зірок. Кожна лінія зірки має довжину 75.','Draw a wheel of five stars. Each star line is 75 pixels long.'],
+   hn:['Зірка повторенням (поворот 144), потім праворуч на 72. І так п’ять разів.','A star with repeat (turn 144), then right 72. Five times.']},
+  {id:'honey',h:0,sol:[Rep(3,[Rep(6,[M(75),Rt(60)]),Rt(120)])],n:['Соти','Honeycomb'],
+   t:['Намалюй три шестикутники зі стороною 75, які сходяться в одній точці.','Draw three hexagons with 75-pixel sides that meet at one point.'],
+   hn:['Шестикутник повторенням, потім праворуч на 120. І так тричі.','A hexagon with repeat, then right 120. Three times.']},
+  {id:'snow',h:0,sol:[Rep(6,[M(50),Lt(45),M(25),Bk(25),Rt(90),M(25),Bk(25),Lt(45),M(50),Bk(100),Rt(60)])],n:['Сніжинка','Snowflake'],
+   t:['Фінал! Намалюй сніжинку: шість променів по 100, посередині кожного дві гілочки по 25.','The final! Draw a snowflake: six 100-pixel rays, each with two 25-pixel twigs in the middle.'],
+   hn:['Промінь: вперед 50, ліворуч 45, вперед 25, назад 25, праворуч 90, вперед 25, назад 25, ліворуч 45, вперед 50, назад 100. Потім праворуч на 60.','A ray: forward 50, left 45, forward 25, back 25, right 90, forward 25, back 25, left 45, forward 50, back 100. Then right 60.']}
+ ]}
+];
+
+/* ----- world 2: the maze. 8 by 8 squares. S start, G flag, # wall, * crystal. A move block counts squares. ----- */
+function F(n){return {type:'move',dir:'forward',val:n};}
+function U(){return {type:'until'};}
+var MZ1=['move','right','left'],MZ2=['move','right','left','repeat'],MZ3=['move','right','left','repeat','until'];
+var MAZE_CHAPTERS=[
+ {n:['Кроки й повороти','Steps and turns'],about:['Рахуй клітинки й повертай','Count the squares and turn'],tools:MZ1,levels:[
+  {id:'m_line',h:90,sol:[F(4)],n:['Прямий шлях','Straight ahead'],hn:['Порахуй клітинки до прапорця: їх чотири.','Count the squares to the flag: there are four.'],
+   grid:['........','........','........','........','........','........','.S...G..','........']},
+  {id:'m_corner',h:90,sol:[F(4),Lt(90),F(4)],n:['За рогом','Around the corner'],hn:['Чотири клітинки вперед, поворот ліворуч і ще чотири.','Four squares forward, turn left and four more.'],
+   grid:['........','........','.....G..','..###...','..###...','..###...','.S......','........']},
+  {id:'m_gem',h:0,sol:[F(3),Rt(90),F(4)],n:['Перший кристал','First crystal'],hn:['Угору на три до кристала, потім праворуч на чотири.','Up three to the crystal, then right four.'],
+   grid:['........','........','........','.*...G..','........','........','.S......','........']},
+  {id:'m_detour',h:90,sol:[Lt(90),F(2),Rt(90),F(5),Rt(90),F(2)],n:['Обхід','Detour'],hn:['Прямо не пройти. Обійди стіну зверху: ліворуч, 2, праворуч, 5, праворуч, 2.','You cannot go straight. Go around the top: left, 2, right, 5, right, 2.'],
+   grid:['........','........','........','...#....','.S.#..G.','...#....','...#....','...#....']},
+  {id:'m_stairs',h:90,sol:[F(1),Lt(90),F(1),Rt(90),F(1),Lt(90),F(1),Rt(90),F(1),Lt(90),F(1)],n:['Східці','Steps'],hn:['Крок уперед, ліворуч, крок, праворуч. І так до прапорця.','A step forward, left, a step, right. Keep going to the flag.'],
+   grid:['........','........','........','...#G...','..#.....','.#......','.S......','........']},
+  {id:'m_two',h:0,sol:[F(4),Rt(90),F(4),Rt(90),F(4)],n:['Два кристали','Two crystals'],hn:['Три лінії по чотири клітинки з двома поворотами праворуч.','Three lines of four squares with two right turns.'],
+   grid:['........','........','.*...*..','..###...','..###...','..###...','.S...G..','........']},
+  {id:'m_u',h:180,sol:[F(5),Lt(90),F(4),Lt(90),F(5)],n:['Підкова','Horseshoe'],hn:['Униз на 5, ліворуч, 4, ліворуч, угору на 5.','Down 5, left, 4, left, up 5.'],
+   grid:['...#....','.S.#.G..','...#....','...#....','...#....','...#....','........','........']},
+  {id:'m_spiral',h:90,sol:[F(7),Lt(90),F(7),Lt(90),F(7),Lt(90),F(5),Lt(90),F(5)],n:['Равлик','Snail'],hn:['Іди вздовж країв і щоразу повертай ліворуч: 7, 7, 7, 5, 5.','Go along the edges and turn left each time: 7, 7, 7, 5, 5.'],
+   grid:['.......*','.######.','.#....#.','.#....#.','.####.#.','.....G#.','.######.','S.......']}
+ ]},
+ {n:['Повторення','Loops'],about:['Довгий шлях короткою програмою','A long way with a short program'],tools:MZ2,levels:[
+  {id:'m_rstairs',h:90,sol:[Rep(4,[F(1),Lt(90),F(1),Rt(90)])],n:['Сходи повторенням','Stairs with repeat'],hn:['Одна сходинка: вперед 1, ліворуч, вперед 1, праворуч. Повтори 4 рази.','One step: forward 1, left, forward 1, right. Repeat 4 times.'],
+   grid:['........','........','........','....G...','........','........','........','S.......']},
+  {id:'m_ring',h:0,sol:[Rep(3,[F(3),Rt(90)])],n:['Навколо скелі','Around the rock'],hn:['Вперед на 3 і праворуч. Повтори тричі.','Forward 3 and right. Repeat three times.'],
+   grid:['........','........','..*..*..','...##...','...##...','..S..G..','........','........']},
+  {id:'m_zig',h:0,sol:[Rep(3,[F(2),Rt(90),F(1),Lt(90)])],n:['Зигзаг','Zigzag'],hn:['Угору на 2, праворуч, 1, ліворуч. Повтори тричі.','Up 2, right, 1, left. Repeat three times.'],
+   grid:['........','....G...','........','...*....','........','..*.....','........','.S......']},
+  {id:'m_hops',h:0,sol:[Rep(3,[F(2),Rt(90),F(2),Lt(90)])],n:['Великі кроки','Big steps'],hn:['Угору на 2, праворуч, 2, ліворуч. Повтори тричі.','Up 2, right, 2, left. Repeat three times.'],
+   grid:['........','......G.','........','....*...','........','..*.....','........','S.......']},
+  {id:'m_hills',h:90,sol:[Rep(3,[F(1),Lt(90),F(1),Rt(90)]),Rep(3,[F(1),Rt(90),F(1),Lt(90)])],n:['Гора','Mountain'],hn:['Спочатку сходи вгору повторенням, потім такі самі вниз: повороти міняються місцями.','First stairs up with repeat, then the same down: the turns swap places.'],
+   grid:['........','........','...*....','........','........','S.....G.','........','........']},
+  {id:'m_loop',h:0,sol:[Rep(3,[F(5),Rt(90)]),F(4)],n:['Коло пошани','Lap of honour'],hn:['Три сторони по 5 клітинок повторенням, потім ще 4 до прапорця.','Three sides of 5 squares with repeat, then 4 more to the flag.'],
+   grid:['........','.*....*.','..####..','..####..','..####..','..####..','.SG...*.','........']},
+  {id:'m_snake',h:90,sol:[Rep(2,[F(6),Lt(90),F(1),Lt(90),F(6),Rt(90),F(1),Rt(90)])],n:['Змійка','Snake'],hn:['Вперед 6, ліворуч, 1, ліворуч, вперед 6, праворуч, 1, праворуч. Повтори двічі.','Forward 6, left, 1, left, forward 6, right, 1, right. Repeat twice.'],
+   grid:['........','.G......','....*...','........','....*...','.S......','........','........']},
+  {id:'m_twohills',h:90,sol:[Rep(2,[Rep(3,[F(1),Lt(90),F(1),Rt(90)]),Rt(90),F(3),Lt(90)])],n:['Дві гірки','Two hills'],hn:['Сходи з трьох сходинок, потім праворуч, униз на 3, ліворуч. Усе це двічі.','Stairs of three steps, then right, down 3, left. All of it twice.'],
+   grid:['........','........','........','........','...*..*.','........','........','S.....G.']}
+ ]},
+ {n:['До стіни','To the wall'],about:['Новий блок: їдь, доки не впрешся','A new block: go until you bump'],tools:MZ3,levels:[
+  {id:'m_until1',h:90,sol:[U()],n:['До упору','All the way'],hn:['Досить одного блока «до стіни».','One “to the wall” block is enough.'],
+   grid:['........','........','........','........','........','........','.S.....G','........']},
+  {id:'m_until2',h:90,sol:[U(),Lt(90),U()],n:['Два ривки','Two dashes'],hn:['До стіни, ліворуч і знову до стіни.','To the wall, left and to the wall again.'],
+   grid:['........','.......#','.......G','........','........','........','S.......','........']},
+  {id:'m_until3',h:0,sol:[U(),Rt(90),U(),Rt(90),U()],n:['Три стіни','Three walls'],hn:['До стіни, праворуч, до стіни, праворуч, до стіни.','To the wall, right, to the wall, right, to the wall.'],
+   grid:['........','........','#.......','..*..#..','........','........','........','S...G...']},
+  {id:'m_round',h:0,sol:[Rep(4,[U(),Rt(90)])],n:['Навколо поля','Around the field'],hn:['До стіни і праворуч. Повтори 4 рази.','To the wall and right. Repeat 4 times.'],
+   grid:['*......*','........','..####..','..####..','..####..','..####..','........','S#G....*']},
+  {id:'m_s',h:90,sol:[U(),Lt(90),U(),Lt(90),U(),Rt(90),U(),Rt(90),U()],n:['Великий зигзаг','Big zigzag'],hn:['П’ять ривків до стіни. Повороти: ліворуч, ліворуч, праворуч, праворуч.','Five dashes to the wall. Turns: left, left, right, right.'],
+   grid:['.......G','........','..######','*.......','........','######..','........','S......*']},
+  {id:'m_mix',h:0,sol:[U(),Lt(90),F(2),Rt(90),U(),Rt(90),U()],n:['Ривок і кроки','Dash and steps'],hn:['До стіни, ліворуч, 2 клітинки, праворуч, до стіни, праворуч, до стіни.','To the wall, left, 2 squares, right, to the wall, right, to the wall.'],
+   grid:['.......G','........','........','...#....','.*......','........','........','...S....']},
+  {id:'m_ladder',h:90,sol:[Rep(3,[U(),Lt(90),F(2),Rt(90)])],n:['Драбина зі стін','Ladder of walls'],hn:['До стіни, ліворуч, 2 клітинки, праворуч. Повтори тричі.','To the wall, left, 2 squares, right. Repeat three times.'],
+   grid:['........','......G.','........','....*..#','........','..*..#..','........','S..#....']},
+  {id:'m_final',h:0,sol:[Rep(5,[U(),Rt(90)]),U()],n:['Серце лабіринту','Heart of the maze'],hn:['П’ять разів: до стіни і праворуч. Потім ще раз до стіни.','Five times: to the wall and right. Then to the wall once more.'],
+   grid:['.......*','..#.....','..*..G#.','........','....##..','....#...','........','S#.....*']}
+ ]}
+];
+var WORLDS=[
+ {id:'draw',n:'wDraw',about:'wDrawAbout',icon:'pen',chapters:DRAW_CHAPTERS,need:8,open:0},
+ {id:'maze',n:'wMaze',about:'wMazeAbout',icon:'flag',chapters:MAZE_CHAPTERS,need:6,open:9}
+];
+var world=WORLDS[0],CHAPTERS=world.chapters;
+var FREE={id:'free',free:true,tools:ALL,start:{x:200,y:200,h:0},par:0,two:0,n:['Вільне малювання','Free drawing'],
+  t:['Малюй що завгодно. Спробуй повторення з різними кутами й кольорами.','Draw anything you like. Try repeat with different angles and colours.'],
+  hn:['Спробуй: повторити 12 разів, усередині повторити 4 рази вперед на 75 і праворуч на 90, потім праворуч на 30.','Try: repeat 12 times, inside repeat 4 times forward 75 and right 90, then right 30.'],
+  sol:[Rep(12,[Rep(4,[M(75),Rt(90)]),Rt(30)])]};
+var RANKS=[[0,['Новачок','Beginner']],[15,['Учень','Apprentice']],[45,['Кресляр','Sketcher']],[80,['Майстер кутів','Angle Master']],
+  [115,['Чарівник повторень','Loop Wizard']],[150,['Архітектор','Architect']],[180,['Легенда','Legend']]];
+
+/* ---------- geometry ---------- */
+function flatten(list,out){
+  out=out||[];
+  for(var i=0;i<list.length;i++){
+    var n=list[i];
+    if(n.type==='repeat'){for(var k=0;k<n.val;k++){flatten(n.children,out);if(out.length>4000)return out;}}
+    else out.push(n);
+    if(out.length>4000)return out;
+  }
+  return out;
+}
+function step(st,op,f){
+  var n={x:st.x,y:st.y,h:st.h,pen:st.pen,col:st.col};
+  if(op.type==='move'){var d=(op.dir==='back'?-1:1)*op.val*f,r=st.h*Math.PI/180;n.x=st.x+d*Math.sin(r);n.y=st.y-d*Math.cos(r);}
+  else if(op.type==='turn')n.h=st.h+(op.dir==='left'?-1:1)*op.val*f;
+  else if(f>=1){if(op.type==='pen')n.pen=op.dir!=='up';else if(op.type==='color')n.col=op.dir;}
+  return n;
+}
+function simulate(list,start){
+  var st={x:start.x,y:start.y,h:start.h,pen:true,col:'cyan'},segs=[];
+  flatten(list).forEach(function(op){
+    var n=step(st,op,1);
+    if(op.type==='move'&&st.pen)segs.push({x1:st.x,y1:st.y,x2:n.x,y2:n.y});
+    st=n;
+  });
+  return segs;
+}
+function centredStart(list,h){
+  var st={x:0,y:0,h:h,pen:true,col:'cyan'},a=0,b=0,c=0,d=0;
+  flatten(list).forEach(function(op){st=step(st,op,1);a=Math.min(a,st.x);c=Math.max(c,st.x);b=Math.min(b,st.y);d=Math.max(d,st.y);});
+  function snap(v){return Math.round(v/25)*25;}
+  return {x:snap(200-(a+c)/2),y:snap(200-(b+d)/2),h:h};
+}
+function samples(segs){
+  var pts=[];
+  segs.forEach(function(s){
+    var len=Math.hypot(s.x2-s.x1,s.y2-s.y1),n=Math.max(1,Math.ceil(len/4));
+    for(var i=0;i<=n;i++){var q=i/n;pts.push([s.x1+(s.x2-s.x1)*q,s.y1+(s.y2-s.y1)*q]);}
+  });
+  return pts;
+}
+function distSeg(p,s){
+  var dx=s.x2-s.x1,dy=s.y2-s.y1,l2=dx*dx+dy*dy,q=0;
+  if(l2>0){q=((p[0]-s.x1)*dx+(p[1]-s.y1)*dy)/l2;q=Math.max(0,Math.min(1,q));}
+  return Math.hypot(p[0]-(s.x1+dx*q),p[1]-(s.y1+dy*q));
+}
+function covered(pts,segs){return pts.every(function(p){return segs.some(function(s){return distSeg(p,s)<=3.5;});});}
+function countBlocks(list){return list.reduce(function(a,n){return a+1+(n.children?countBlocks(n.children):0);},0);}
+
+function parseMaze(lv){
+  var m={walls:{},gems:[],goal:null,start:null};
+  lv.grid.forEach(function(row,r){
+    for(var c=0;c<8;c++){
+      var ch=row.charAt(c);
+      if(ch==='#')m.walls[r+','+c]=1;else if(ch==='*')m.gems.push([r,c]);else if(ch==='G')m.goal=[r,c];else if(ch==='S')m.start=[r,c];
+    }
+  });
+  lv.maze=m;lv.start={x:m.start[1]*50+25,y:m.start[0]*50+25,h:lv.h};
+  lv.t=[0,1].map(function(i){return T.mzGoal[i]+(m.gems.length?' '+T.mzGems[i]:'');});
+}
+var LEVELS=[];
+WORLDS.forEach(function(w){
+  w.chapters.forEach(function(ch,ci){
+    ch.levels.forEach(function(lv,li){
+      lv.w=w;lv.tools=ch.tools;lv.chapter=ci;lv.li=li;lv.index=LEVELS.length;
+      if(lv.grid)parseMaze(lv);else lv.start=centredStart(lv.sol,lv.h);
+      lv.par=countBlocks(lv.sol);lv.two=lv.par+Math.max(2,Math.round(lv.par*0.6));
+      LEVELS.push(lv);
+    });
+  });
+});
+FREE.w=WORLDS[0];
+var MAXSTARS=LEVELS.length*3;
+[0,0.06,0.2,0.4,0.6,0.8,1].forEach(function(k,i){RANKS[i][0]=Math.round(MAXSTARS*k);});
+
+/* ---------- the player and saved progress ---------- */
+var KEY='bait-draws-v1';
+var save={name:'',avatar:0,stars:{},clean:{},ach:{},seen:{},hintsOpen:{},owned:{},acc:'',trail:'solid',spent:0,lamps:3,freeRuns:0,sound:true,speed:2,streak:0,lastDay:'',theme:'auto',lang:'',econ:0};
+try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&typeof raw==='object'){for(var k0 in save)if(raw[k0]!==undefined)save[k0]=raw[k0];['stars','clean','ach','seen','hintsOpen','owned'].forEach(function(k){if(!save[k]||typeof save[k]!=='object')save[k]={};});}}catch(e){}
+/* The player's name and robot live under their own key, apart from the progress, so progress can one day be synced
+   without the name ever leaving the device. Older builds kept both in KEY: those values are read from there, and they
+   are taken out of KEY only after the player key has been written (see persist). */
+var PKEY='kod-bajta-player-v1',PFIELDS=['name','avatar'];
+try{var rawP=JSON.parse(localStorage.getItem(PKEY)||'null');if(rawP&&typeof rawP==='object')PFIELDS.forEach(function(k){if(rawP[k]!==undefined)save[k]=rawP[k];});}catch(e){}
+if(typeof save.name!=='string')save.name='';
+if(!(save.avatar>=0))save.avatar=0;
+if(!(save.speed>=1&&save.speed<=4))save.speed=2;
+if(!(save.lamps>=0))save.lamps=3;
+function persist(){try{localStorage.setItem(PKEY,JSON.stringify({name:save.name,avatar:save.avatar}));var pr={};for(var k in save)if(PFIELDS.indexOf(k)<0)pr[k]=save[k];localStorage.setItem(KEY,JSON.stringify(pr));}catch(e){}}
+function st(lv){return save.stars[lv.id]||0;}
+function totalStars(){return LEVELS.reduce(function(a,l){return a+st(l);},0);}
+function doneCh(ch){return ch.levels.filter(function(l){return st(l)>0;}).length;}
+function doneIn(ci){return doneCh(CHAPTERS[ci]);}
+function chOpen(w,ci){return ci===0||doneCh(w.chapters[ci-1])>=w.need;}
+function chapterOpen(ci){return chOpen(world,ci);}
+function unlocked(lv){return chOpen(lv.w,lv.chapter)&&(lv.li===0||st(lv.w.chapters[lv.chapter].levels[lv.li-1])>0);}
+function worldLevels(w){return LEVELS.filter(function(l){return l.w===w;});}
+function worldStars(w){return worldLevels(w).reduce(function(a,l){return a+st(l);},0);}
+function worldOpen(w){return totalStars()>=w.open;}
+function nextIn(lv){var ls=worldLevels(lv.w);return ls[ls.indexOf(lv)+1]||null;}
+function setWorld(w){world=w;CHAPTERS=w.chapters;curCh=-1;}
+function rankOf(stars){var r=0;for(var i=0;i<RANKS.length;i++)if(stars>=RANKS[i][0])r=i;return r;}
+function nextLevel(w){var ls=worldLevels(w||world);for(var i=0;i<ls.length;i++)if(unlocked(ls[i])&&!st(ls[i]))return ls[i];return null;}
+var ACH=[
+ {id:'first',icon:'star',n:['Перший крок','First step'],d:['Пройти перший рівень','Finish your first level'],ok:function(){return doneCount()>=1;}},
+ {id:'ch1',icon:'move',n:['Знавець прямих кутів','Right-angle expert'],d:['Пройти весь розділ 1','Finish all of chapter 1'],ok:function(){return doneCh(DRAW_CHAPTERS[0])===12;}},
+ {id:'ch2',icon:'repeat',n:['Майстер повторень','Loop master'],d:['Пройти весь розділ 2','Finish all of chapter 2'],ok:function(){return doneCh(DRAW_CHAPTERS[1])===12;}},
+ {id:'ch3',icon:'right',n:['Геометр','Geometer'],d:['Пройти весь розділ 3','Finish all of chapter 3'],ok:function(){return doneCh(DRAW_CHAPTERS[2])===12;}},
+ {id:'ch4',icon:'pen',n:['Художник візерунків','Pattern artist'],d:['Пройти весь розділ 4','Finish all of chapter 4'],ok:function(){return doneCh(DRAW_CHAPTERS[3])===12;}},
+ {id:'ch5',icon:'trophy',n:['Головний майстер','Grand master'],d:['Пройти весь розділ 5','Finish all of chapter 5'],ok:function(){return doneCh(DRAW_CHAPTERS[4])===12;}},
+ {id:'mz1',icon:'flag',n:['Слідопит','Pathfinder'],d:['Пройти перший розділ лабіринту','Finish the first maze chapter'],ok:function(){return doneCh(MAZE_CHAPTERS[0])===8;}},
+ {id:'mzAll',icon:'flag',n:['Майстер лабіринтів','Maze master'],d:['Пройти всі рівні лабіринту','Finish every maze level'],ok:function(){return worldStars(WORLDS[1])>0&&worldLevels(WORLDS[1]).every(function(l){return st(l)>0;});}},
+ {id:'three10',icon:'star',n:['Ощадливий програміст','Thrifty coder'],d:['Отримати три зірки на 10 рівнях','Get three stars on 10 levels'],ok:function(){return threeCount()>=10;}},
+ {id:'three25',icon:'star',n:['Мінімаліст','Minimalist'],d:['Отримати три зірки на 30 рівнях','Get three stars on 30 levels'],ok:function(){return threeCount()>=30;}},
+ {id:'clean5',icon:'trophy',n:['Без підказок','No hints needed'],d:['Пройти 5 рівнів без підказки','Finish 5 levels without a hint'],ok:function(){return cleanCount()>=5;}},
+ {id:'clean20',icon:'trophy',n:['Сам собі майстер','Self-made master'],d:['Пройти 20 рівнів без підказки','Finish 20 levels without a hint'],ok:function(){return cleanCount()>=20;}},
+ {id:'streak3',icon:'flame',n:['Три дні поспіль','Three days in a row'],d:['Грати три дні поспіль','Play three days in a row'],ok:function(){return (save.streak||0)>=3;}},
+ {id:'streak7',icon:'flame',n:['Тиждень із Байтом','A week with Byte'],d:['Грати сім днів поспіль','Play seven days in a row'],ok:function(){return (save.streak||0)>=7;}},
+ {id:'free',icon:'color',n:['Вільний художник','Free artist'],d:['Намалювати щось у вільному малюванні','Draw something in free drawing'],ok:function(){return (save.freeRuns||0)>=1;}},
+ {id:'all',icon:'trophy',n:['Усі зірки','Every star'],d:['Зібрати всі зірки в грі','Collect every star in the game'],ok:function(){return totalStars()>=MAXSTARS;}}
+];
+function doneCount(){return LEVELS.filter(function(l){return st(l)>0;}).length;}
+function threeCount(){return LEVELS.filter(function(l){return st(l)===3;}).length;}
+function cleanCount(){return LEVELS.filter(function(l){return save.clean[l.id];}).length;}
+function achCount(){return ACH.filter(function(a){return save.ach[a.id];}).length;}
+/* bolts: BOLT_STAR for every star, BOLT_CLEAN for a level finished without a hint; what was spent in the wardrobe is taken off */
+function earned(){return LEVELS.reduce(function(a,l){return a+st(l)*BOLT_STAR+(save.clean[l.id]?BOLT_CLEAN:0);},0);}
+function score(){return Math.max(0,earned()-(save.spent||0));}
+/* Once, for saves from before .16 (10 a star, old prices): what is owned stays owned; spent becomes the NEW price of the
+   owned items (light bulbs bought were not counted, so they are not charged), never more than what was earned. */
+if((save.econ||0)<ECON){
+  var sp0=0;for(var oid in save.owned){var oi=shopFind(oid);if(save.owned[oid]&&oi)sp0+=oi.price;}
+  var was=save.spent||0;save.spent=Math.min(sp0,earned());save.econ=ECON;if(was||sp0)persist();
+}
+function checkAch(){var fresh=[];ACH.forEach(function(a){if(!save.ach[a.id]&&a.ok()){save.ach[a.id]=1;fresh.push(a);}});if(fresh.length)persist();return fresh;}
+function badgeEl(a,off){
+  var b=el('div','badge'+(off?' off':'')),m=el('span','medal');m.innerHTML=ICON[a.icon];
+  var tx=el('span');tx.appendChild(el('b','',L(a.n)));tx.appendChild(el('small','',L(a.d)));
+  b.appendChild(m);b.appendChild(tx);return b;
+}
+function dayKey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function touchStreak(){
+  var now=new Date(),today=dayKey(now),y=new Date(now.getTime()-864e5);
+  if(save.lastDay===today)return;
+  save.streak=save.lastDay===dayKey(y)?(save.streak||0)+1:1;
+  if(save.lamps<3)save.lamps=3;                 /* a new day tops the light bulbs up to three */
+  save.lastDay=today;persist();
+}
+
+/* ---------- language and theme ---------- */
+function deviceLang(){var l=(navigator.language||'uk').toLowerCase();return l.indexOf('en')===0?'en':'uk';}
+function curLang(){return save.lang||deviceLang();}
+var screenName='',helloEditing=false;
+function applyLang(){
+  lang=curLang()==='en'?1:0;
+  document.documentElement.lang=lang?'en':'uk';
+  document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t(e.getAttribute('data-t'));});
+  document.querySelectorAll('[data-t-aria]').forEach(function(e){e.setAttribute('aria-label',t(e.getAttribute('data-t-aria')));});
+  $('#nameInput').placeholder=t('namePh');
+  $('#cv').setAttribute('aria-label',t('canvas'));
+  $('#clear').innerHTML=ICON.trash;
+  $('#wipe').textContent=t('wipe');
+  $('#buildNo').textContent=t('version',{v:BUILD})+' · '+screenDiag();
+  if(screenName==='gate')renderGate();
+  else if(screenName==='hello')renderHello(helloEditing);
+  else if(screenName==='home')renderHome();
+  else if(screenName==='map')renderMap();
+  renderSettings();
+}
+var mqDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function isDark(){return save.theme==='dark'||(save.theme!=='light'&&!!(mqDark&&mqDark.matches));}
+var C={},PENS={};
+function applyTheme(){
+  var dark=isDark();
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  $('#themeColor').setAttribute('content',dark?'#0B0A1C':'#F3EFFF');
+  C=dark?{canvas:'#110E2B',grid:'#221B50',target:'#574AA6',ink:'#F5F3FF',bad:'#FF6B5E',wall:'#3B3078',gem:'#4CF2FF'}:{canvas:'#FFFFFF',grid:'#ECE7FB',target:'#C4B8F2',ink:'#18123A',bad:'#D92D20',wall:'#CFC5F5',gem:'#0FA3B1'};
+  PENS=dark?{cyan:'#4CF2FF',yellow:'#FFD60A',pink:'#FF4F8B',violet:'#A994FF',green:'#5FE3A1'}:{cyan:'#0097A7',yellow:'#D49B00',pink:'#E0286B',violet:'#6B46F0',green:'#12924F'};
+  if(level)draw();
+}
+if(mqDark){var onScheme=function(){if(save.theme==='auto')applyTheme();};if(mqDark.addEventListener)mqDark.addEventListener('change',onScheme);else if(mqDark.addListener)mqDark.addListener(onScheme);}
+function seg(box,options,current,onPick){
+  box.textContent='';
+  options.forEach(function(o){
+    var b=el('button','',o[1]);b.type='button';b.id=box.id+'-'+o[0];b.setAttribute('aria-pressed',o[0]===current?'true':'false');
+    b.addEventListener('click',function(){onPick(o[0]);});
+    box.appendChild(b);
+  });
+}
+var LANGS=[['uk','Українська'],['en','English']];
+function pickLang(v){save.lang=v;persist();applyLang();}
+function renderSettings(){
+  seg($('#setLang'),LANGS,curLang(),pickLang);
+  seg($('#setTheme'),[['auto',t('auto')],['light',t('light')],['dark',t('dark')]],save.theme,function(v){save.theme=v;persist();applyTheme();renderSettings();});
+  seg($('#setSound'),[['on',t('on')],['off',t('off')]],save.sound?'on':'off',function(v){save.sound=v==='on';persist();renderSettings();if(save.sound)sfx.add();});
+  seg($('#setStats'),[['on',t('on')],['off',t('off')]],statsOn()?'on':'off',function(v){statsSwitch(v==='on');renderSettings();});
+  seg($('#gateLang'),LANGS,curLang(),pickLang);
+  seg($('#helloLang'),LANGS,curLang(),pickLang);
+}
+
+/* ---------- sound ---------- */
+var AC=null;
+function audio(){
+  if(!save.sound)return null;
+  try{
+    if(!AC){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A();}
+    if(AC.state==='suspended')AC.resume();
+    return AC;
+  }catch(e){return null;}
+}
+function tone(freq,dur,type,vol,when){
+  var ac=audio();if(!ac)return;
+  try{
+    var at=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,at);
+    g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(vol||0.1,at+0.012);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+dur+0.03);
+  }catch(e){}
+}
+var sfx={
+  add:function(){tone(560,0.07,'triangle',0.08);},
+  drop:function(){tone(420,0.06,'triangle',0.08);},
+  del:function(){tone(200,0.08,'triangle',0.07);},
+  move:function(){tone(392,0.06,'sine',0.05);},
+  turn:function(){tone(294,0.05,'sine',0.045);},
+  pen:function(){tone(700,0.04,'square',0.025);},
+  fail:function(){tone(220,0.16,'sawtooth',0.045);tone(165,0.26,'sawtooth',0.045,0.15);},
+  win:function(n){[523,659,784,1047].forEach(function(f,i){tone(f,0.16,'triangle',0.1,i*0.09);});
+    for(var i=0;i<n;i++)tone(1175+i*196,0.22,'sine',0.09,0.5+i*0.22);}
+};
+
+/* Voice is switched off for now. The game still calls speak() where Byte talks, so recorded lines can be plugged in here later. */
+function speak(){}
+function hush(){}
+function starsEl(box,n){box.textContent='';for(var i=0;i<3;i++)box.appendChild(el('i',i<n?'on':'','★'));}
+function show(name){
+  screenName=name;
+  ['gate','hello','home','map','play'].forEach(function(id){$('#'+id).hidden=id!==name;});
+}
+function openModal(id){$('#'+id).hidden=false;var b=$('#'+id+' .btn.primary');if(b)try{b.focus({preventScroll:true});}catch(e){}}
+function closeModal(id){$('#'+id).hidden=true;}
+
+/* ---------- install page: in a browser tab the game does not start ---------- */
+function isStandalone(){
+  if(window.navigator.standalone===true)return true;
+  if(!window.matchMedia)return false;
+  return ['standalone','fullscreen','minimal-ui'].some(function(m){return window.matchMedia('(display-mode: '+m+')').matches;});
+}
+var deferredInstall=null,installedNow=false;
+var STEPS={ios:[['share','ios1'],['plus','ios2'],['home','ios3']],android:[['dots','and1'],['down','and2'],['home','ios3']],desktop:[['down','desk1'],['plus','desk2'],['home','desk3']]};
+function stepsHtml(list){return list.map(function(s){return '<li>'+ICON[s[0]]+'<span>'+t(s[1])+'</span></li>';}).join('');}
+function renderGate(){
+  var ua=navigator.userAgent||'';
+  var ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var kind=ios?'ios':/android/i.test(ua)?'android':'desktop';
+  $('#gateBot').innerHTML=bait('talk',124,0);
+  $('#gateTitle').textContent=t(installedNow?'gateDoneT':'gateTitle');
+  $('#gateText').textContent=t(installedNow?'gateDoneX':'gateText');
+  $('#gateSteps').innerHTML=stepsHtml(STEPS[kind]);
+  $('#installBtn').hidden=!deferredInstall||installedNow;
+  $('#gateSteps').hidden=!!deferredInstall||installedNow;
+  $('#gateNote').textContent=installedNow?'':deferredInstall?t('gateAfter'):t('gateNoBtn',{b:ios?'Safari':'Chrome'});
+  var names={ios:'nIos',android:'nAnd',desktop:'nDesk'};
+  $('#gateOtherBody').innerHTML=['ios','android','desktop'].filter(function(k){return k!==kind;}).map(function(k){
+    return '<p>'+t(names[k])+'</p><ol class="steps">'+stepsHtml(STEPS[k])+'</ol>';}).join('');
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;if(screenName==='gate')renderGate();});
+window.addEventListener('appinstalled',function(){deferredInstall=null;installedNow=true;if(screenName==='gate')renderGate();});
+$('#installBtn').addEventListener('click',function(){
+  if(!deferredInstall)return;
+  var p=deferredInstall;deferredInstall=null;
+  try{p.prompt();if(p.userChoice)p.userChoice.then(renderGate,renderGate);}catch(e){renderGate();}
+});
+
+/* ---------- player setup ---------- */
+var pickAvatar=0;
+function renderHello(editing){
+  helloEditing=!!editing;
+  $('#helloBot').innerHTML=bait('talk',76,pickAvatar);
+  $('#helloSay').textContent=t(editing?'helloEdit':'helloNew');
+  $('#helloGo').textContent=t(editing?'saveBtn':'start');
+  var box=$('#avatars');box.textContent='';
+  AVATARS.slice(0,FREE_AVATARS).forEach(function(_,i){
+    var b=el('button');b.type='button';b.id='ava-'+i;b.innerHTML=bait('talk',84,i);
+    b.setAttribute('aria-label',t('robot',{n:i+1}));b.setAttribute('aria-pressed',i===pickAvatar?'true':'false');
+    b.addEventListener('click',function(){pickAvatar=i;renderHello(helloEditing);sfx.add();});
+    box.appendChild(b);
+  });
+}
+function openHello(editing){pickAvatar=save.avatar<FREE_AVATARS?(save.avatar||0):0;$('#nameInput').value=save.name||'';renderHello(editing);show('hello');}
+$('#helloGo').addEventListener('click',function(){
+  var n=$('#nameInput').value.replace(/\s+/g,' ').trim().slice(0,14);
+  save.name=n||t('defaultName');if(!helloEditing||save.avatar<FREE_AVATARS||pickAvatar!==0)save.avatar=pickAvatar;persist();
+  if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist();}catch(e){}}
+  sfx.win(0);goHome();
+});
+$('#nameInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.target.blur();$('#helloGo').click();}});
+
+/* ---------- map ---------- */
+var curCh=-1;
+function renderHome(){
+  var total=totalStars(),r=rankOf(total);
+  $('#avaBtn').innerHTML=bait(total?'happy':'talk',68,save.avatar,save.acc);
+  $('#setBtn').innerHTML=ICON.set;$('#achBtn').innerHTML=ICON.trophy;
+  $('#pname').textContent=save.name;
+  $('#prank').textContent=t('rank',{r:L(RANKS[r][1])});
+  var lo=RANKS[r][0],hi=r<RANKS.length-1?RANKS[r+1][0]:MAXSTARS;
+  $('#pmeter').style.width=(hi>lo?Math.round((total-lo)/(hi-lo)*100):100)+'%';
+  $('#pnext').textContent=r<RANKS.length-1?t('toRank',{r:L(RANKS[r+1][1]),n:hi-total}):t('topRank');
+  $('#cStars').textContent='★ '+total+'/'+MAXSTARS;
+  $('#cScore').innerHTML=ICON.bolt+'<span></span>';$('#cScore').lastChild.textContent=String(score());
+  $('#cStreak').textContent=String(save.streak||1);
+  var box=$('#worlds'),lockNeed=0;box.textContent='';
+  WORLDS.forEach(function(w){
+    var open=worldOpen(w),max=worldLevels(w).length*3,got=worldStars(w);
+    var b=el('button','world '+w.id+(open?'':' locked'));b.type='button';b.id='world-'+w.id;
+    var ic=el('span','wicon');ic.innerHTML=open?ICON[w.icon]:ICON.lock;
+    var tx=el('span','wtext');tx.appendChild(el('b','',t(w.n)));
+    tx.appendChild(el('small','',open?t(w.about):t('worldLocked',{n:w.open,s:total})));
+    if(open){var m=el('span','meter'),mi=el('i');mi.style.width=Math.round(got/max*100)+'%';m.appendChild(mi);tx.appendChild(m);}
+    else if(!lockNeed)lockNeed=w.open-total;
+    b.appendChild(ic);b.appendChild(tx);
+    if(open){b.appendChild(el('span','wstars','★ '+got+'/'+max));b.addEventListener('click',function(){setWorld(w);goMap();});}
+    else b.disabled=true;
+    box.appendChild(b);
+  });
+  box.appendChild(el('div','world soon',t('soon')));
+  $('#homeBot').innerHTML=bait('talk',48,save.avatar,save.acc);
+  $('#homeTip').textContent=!total?t('homeTipNew'):lockNeed>0?t('homeTipLock',{n:lockNeed}):t('homeTipGo');
+}
+function renderMap(){
+  var done=worldLevels(world).filter(function(l){return st(l)>0;}).length,nx=nextLevel();
+  if(curCh<0)curCh=nx?nx.chapter:CHAPTERS.length-1;
+  $('#homeBtn').innerHTML=ICON.backArrow;
+  $('#worldName').textContent=t(world.n);
+  $('#worldStars').textContent='★ '+worldStars(world)+'/'+worldLevels(world).length*3;
+  $('#freeBtn').hidden=world.id!=='draw';
+  $('#continueBtn').textContent=nx?t(done?'cont':'playNow',{n:L(nx.n)}):t('allDone');
+  $('#continueBtn').onclick=function(){openLevel(nx||(world.id==='draw'?FREE:worldLevels(world)[0]));};
+  $('#tipBot').innerHTML=bait('talk',48,save.avatar,save.acc);
+  var tip;
+  if(!nx)tip=t('tipAll');
+  else if(!done)tip=t('tipStart');
+  else{
+    var left=world.need-doneIn(nx.chapter),nc=CHAPTERS[nx.chapter+1];
+    tip=(nc&&left>0&&left<=3)?t('tipChapter',{k:left,c:L(nc.n)}):t('tipNext',{n:L(nx.n)});
+  }
+  $('#tipText').textContent=tip;
+  var tabs=$('#tabs');tabs.textContent='';
+  CHAPTERS.forEach(function(ch,ci){
+    var open=chapterOpen(ci),b=el('button','tab'+(open?'':' closed'));b.type='button';b.id='tab-'+ci;
+    b.setAttribute('aria-pressed',ci===curCh?'true':'false');b.setAttribute('aria-label',t('chapterAria',{n:ci+1}));
+    b.innerHTML=(open?'':ICON.lock)+'<span>'+(ci+1)+'</span>';
+    b.addEventListener('click',function(){curCh=ci;renderMap();});
+    tabs.appendChild(b);
+  });
+  var ch=CHAPTERS[curCh],open=chapterOpen(curCh),box=$('#chapter');box.textContent='';
+  var head=el('header');head.appendChild(el('h2','',t('chapter',{n:curCh+1,c:L(ch.n)})));
+  head.appendChild(el('span','got','★ '+ch.levels.reduce(function(a,l){return a+st(l);},0)+'/'+ch.levels.length*3));
+  box.appendChild(head);
+  box.appendChild(el('p','about',L(ch.about)));
+  if(!open)box.appendChild(el('p','note',t('lockedNote',{need:world.need,c:L(CHAPTERS[curCh-1].n),d:doneIn(curCh-1)})));
+  var grid=el('div','tiles');
+  ch.levels.forEach(function(lv,li){
+    var s=st(lv),can=unlocked(lv);
+    var b=el('button','tile'+(s?' done':'')+(can?'':' locked')+(nx===lv?' now':''));b.type='button';b.id='tile-'+lv.id;
+    b.setAttribute('aria-label',t(can?'tileOpen':'tileLocked',{n:L(lv.n),s:s}));
+    if(can){
+      b.appendChild(el('span','num',String(li+1)));
+      var sp=el('span','stars');starsEl(sp,s);b.appendChild(sp);
+      b.addEventListener('click',function(){openLevel(lv);});
+    }else{b.innerHTML=ICON.lock;b.disabled=true;}
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+}
+
+/* ---------- play state ---------- */
+var cv=$('#cv'),ctx=cv.getContext('2d');
+var dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+cv.width=400*dpr;cv.height=400*dpr;
+var level=null,programs={},program=[],targetId=null,peeked=false;
+var state={x:200,y:200,h:0,pen:true,col:'cyan'},drawn=[],targetSegs=[],runToken=0,running=false,spin=0,fails=0,hintUsed=false;
+
+var targetPts=[],cov=new Uint8Array(0),covN=0;
+var RAINBOW=['#FF4F8B','#FF9F0A','#FFD60A','#5FE3A1','#4CF2FF','#A994FF'];
+function onTarget(p){for(var j=0;j<targetSegs.length;j++)if(distSeg(p,targetSegs[j])<=3.5)return true;return false;}
+/* Split a drawn line into stretches that lie on the target shape and stretches that left it. */
+function partsOf(s){
+  var len=Math.hypot(s.x2-s.x1,s.y2-s.y1),n=Math.max(1,Math.ceil(len/4)),out=[],cur=null;
+  for(var i=0;i<n;i++){
+    var q0=i/n,q1=(i+1)/n,m=(q0+q1)/2,ok=onTarget([s.x1+(s.x2-s.x1)*m,s.y1+(s.y2-s.y1)*m]);
+    if(cur&&cur.ok===ok)cur.q1=q1;else{cur={ok:ok,q0:q0,q1:q1};out.push(cur);}
+  }
+  return out;
+}
+function cover(s){
+  for(var i=0;i<targetPts.length;i++)if(!cov[i]&&distSeg(targetPts[i],s)<=3.5){cov[i]=1;covN++;}
+}
+function showPct(){
+  var box=$('#pct');
+  if(level&&level.maze){
+    var all=level.maze.gems.length,have=gemsGot();
+    box.hidden=!all;box.className='pct'+(all&&have>=all?' full':'');
+    $('#pctN').textContent='◆ '+have+'/'+all;$('#pctBar').style.width=(all?Math.round(have/all*100):0)+'%';
+    return;
+  }
+  if(!level||level.free||!targetPts.length){box.hidden=true;return;}
+  var n=Math.floor(100*covN/targetPts.length);
+  box.hidden=false;box.className='pct'+(n>=100?' full':'');
+  $('#pctN').textContent=n+'%';$('#pctBar').style.width=n+'%';
+  box.setAttribute('aria-label',t('filled',{n:n}));
+}
+/* maze helpers */
+var gemGot={};
+function cellOf(p){return [Math.round((p.y-25)/50),Math.round((p.x-25)/50)];}
+function cellFree(r,c){return r>=0&&r<8&&c>=0&&c<8&&!level.maze.walls[r+','+c];}
+function cellAhead(p,back){
+  var q=((Math.round(p.h/90)%4)+4)%4,dv=[[-1,0],[0,1],[1,0],[0,-1]][q],k=back?-1:1,cc=cellOf(p);
+  return [cc[0]+dv[0]*k,cc[1]+dv[1]*k];
+}
+function grab(cell){
+  var key=cell[0]+','+cell[1];
+  if(gemGot[key])return;
+  if(level.maze.gems.some(function(g){return g[0]===cell[0]&&g[1]===cell[1];})){gemGot[key]=1;tone(1319,0.12,'triangle',0.09);tone(1760,0.16,'triangle',0.08,0.08);showPct();}
+}
+function gemsGot(){return level.maze.gems.filter(function(g){return gemGot[g[0]+','+g[1]];}).length;}
+function drawMaze(){
+  var m=level.maze;
+  ctx.fillStyle=C.wall;
+  for(var key in m.walls){var rc=key.split(',');rr(rc[1]*50+3,rc[0]*50+3,44,44,10);ctx.fill();}
+  var gx=m.goal[1]*50+25,gy=m.goal[0]*50+25;
+  ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(gx-9,gy+15);ctx.lineTo(gx-9,gy-16);ctx.stroke();
+  ctx.fillStyle='#FFD60A';ctx.strokeStyle='#A88B00';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(gx-9,gy-16);ctx.lineTo(gx+15,gy-8);ctx.lineTo(gx-9,gy);ctx.closePath();ctx.fill();ctx.stroke();
+  m.gems.forEach(function(g){
+    if(gemGot[g[0]+','+g[1]])return;
+    var x=g[1]*50+25,y=g[0]*50+25;
+    ctx.fillStyle=C.gem;ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+11,y);ctx.lineTo(x,y+13);ctx.lineTo(x-11,y);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+11,y);ctx.lineTo(x,y-2);ctx.closePath();ctx.fill();
+  });
+}
+function failed(){fails++;if(fails>=2&&!hintUsed)$('#hintBtn').classList.add('nudge');}
+var EDGE=6;
+function edgeFraction(a,b){
+  var f=1;
+  if(b.x>400-EDGE)f=Math.min(f,(400-EDGE-a.x)/(b.x-a.x));
+  if(b.x<EDGE)f=Math.min(f,(EDGE-a.x)/(b.x-a.x));
+  if(b.y>400-EDGE)f=Math.min(f,(400-EDGE-a.y)/(b.y-a.y));
+  if(b.y<EDGE)f=Math.min(f,(EDGE-a.y)/(b.y-a.y));
+  return Math.max(0,Math.min(1,f));
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawBot(){
+  var av=AVATARS[save.avatar||0];
+  ctx.save();
+  ctx.translate(state.x,state.y);ctx.rotate((state.h+spin)*Math.PI/180);
+  if(level&&level.maze)ctx.scale(1.2,1.2);
+  ctx.globalAlpha=state.pen?1:0.55;
+  ctx.strokeStyle='#E0B400';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(0,-19);ctx.stroke();
+  ctx.fillStyle='#FFD60A';ctx.beginPath();ctx.arc(0,-21,3.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1A1240';ctx.lineWidth=1.5;
+  rr(-17,-5,5,11,2);ctx.fill();ctx.strokeStyle='#FF4F8B';ctx.stroke();
+  rr(12,-5,5,11,2);ctx.fill();ctx.strokeStyle='#7C5CFF';ctx.stroke();
+  var g=ctx.createLinearGradient(-13,-12,13,12);g.addColorStop(0,av[0]);g.addColorStop(1,av[1]);
+  ctx.fillStyle=g;rr(-13,-12,26,24,7);ctx.fill();
+  ctx.fillStyle='#0B0A1C';rr(-9,-8,18,14,4);ctx.fill();
+  ctx.fillStyle='#4CF2FF';rr(-6,-5,3.6,5.5,1.2);ctx.fill();rr(2.4,-5,3.6,5.5,1.2);ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=C.canvas;ctx.fillRect(0,0,400,400);
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  var cell=level&&level.maze?50:25;
+  for(var g=cell;g<400;g+=cell){ctx.moveTo(g,0);ctx.lineTo(g,400);ctx.moveTo(0,g);ctx.lineTo(400,g);}
+  ctx.stroke();
+  if(level&&level.maze)drawMaze();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  if(targetSegs.length){ctx.strokeStyle=C.target;ctx.lineWidth=7;ctx.beginPath();targetSegs.forEach(function(s){ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);});ctx.stroke();}
+  ctx.lineWidth=4;
+  var free=!targetSegs.length;
+  drawn.forEach(function(s,si){
+    var ps=free?[{ok:true,q0:0,q1:1}]:(s.parts||partsOf(s));
+    ps.forEach(function(p){
+      var ink=PENS[s.col]||PENS.cyan;
+      if(save.trail==='rainbow')ink=RAINBOW[si%RAINBOW.length];
+      ctx.strokeStyle=p.ok?ink:C.bad;ctx.setLineDash(p.ok?(save.trail==='dots'?[0.1,9]:[]):[2,8]);
+      ctx.lineWidth=p.ok&&save.trail==='dots'?5.5:4;
+      ctx.shadowBlur=p.ok&&save.trail==='glow'?9:0;ctx.shadowColor=ink;
+      ctx.beginPath();ctx.moveTo(s.x1+(s.x2-s.x1)*p.q0,s.y1+(s.y2-s.y1)*p.q0);ctx.lineTo(s.x1+(s.x2-s.x1)*p.q1,s.y1+(s.y2-s.y1)*p.q1);ctx.stroke();
+    });
+  });
+  ctx.setLineDash([]);ctx.shadowBlur=0;
+  drawBot();
+}
+
+function say(text,kind){var b=$('#task');b.textContent=text||L(level.t);b.className='bubble'+(text&&kind?' '+kind:'');if(text)speak(text);}
+function highlight(id){
+  document.querySelectorAll('.block.active').forEach(function(e){e.classList.remove('active');});
+  if(id){var b=document.querySelector('#program .block[data-id="'+id+'"]');if(b){b.classList.add('active');reveal(b);}}
+}
+function reveal(node){
+  var box=$('#program'),br=box.getBoundingClientRect(),r=node.getBoundingClientRect();
+  if(r.top<br.top)box.scrollTop-=br.top-r.top+6;else if(r.bottom>br.bottom)box.scrollTop+=Math.min(r.bottom-br.bottom+6,r.top-br.top);
+}
+function runLabel(){$('#run').textContent=(running?'■ ':'▶ ')+t(running?'stop':'run');}
+function resetStage(){
+  runToken++;running=false;spin=0;
+  var s=level.start;state={x:s.x,y:s.y,h:s.h,pen:true,col:'cyan'};drawn=[];
+  cov=new Uint8Array(targetPts.length);covN=0;gemGot={};showPct();
+  highlight(null);runLabel();say('');closeModal('winModal');
+  draw();
+}
+function anim(dur,fn,my){
+  return new Promise(function(res){
+    if(!(dur>0)||!isFinite(dur)){fn(1);res();return;}
+    var t0=performance.now();
+    function f(now){
+      if(my!==runToken){res();return;}
+      var q=Math.min(1,(now-t0)/dur);fn(q);
+      if(q<1)requestAnimationFrame(f);else res();
+    }
+    requestAnimationFrame(f);
+  });
+}
+function reducedMotion(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
+var SPEEDS=[0.12,0.3,0.6,Infinity],SPEEDLABEL=['×1','×2','×4','⚡'];
+function pace(){return reducedMotion()?Infinity:SPEEDS[save.speed-1];}
+async function run(){
+  hush();
+  if(running){resetStage();return;}
+  resetStage();
+  var ops=flatten(program);
+  if(!ops.some(function(o){return o.type==='move'||o.type==='until';})){say(t('needMove'),'warn');sfx.fail();statFail();return;}
+  audio();
+  var my=runToken;running=true;runLabel();
+  for(var i=0;i<ops.length;i++){
+    var op=ops[i],p=pace(),from=state;
+    if(p!==Infinity||i%20===0)highlight(op.id);
+    if(level.maze&&(op.type==='move'||op.type==='until')){
+      /* in the maze a move counts squares; "to the wall" keeps going while the next square is free */
+      var todo=op.type==='until'?16:op.val,bumped=false;
+      for(var k=0;k<todo;k++){
+        var nc=cellAhead(state,op.dir==='back');
+        if(!cellFree(nc[0],nc[1])){bumped=op.type!=='until';break;}
+        var a0=state,tx=nc[1]*50+25,ty=nc[0]*50+25,tr={x1:a0.x,y1:a0.y,x2:a0.x,y2:a0.y,col:'cyan'};drawn.push(tr);
+        if(p!==Infinity)sfx.move();
+        await anim(50/p,(function(a,bx,by,s3){return function(q){state={x:a.x+(bx-a.x)*q,y:a.y+(by-a.y)*q,h:a.h,pen:true,col:'cyan'};s3.x2=state.x;s3.y2=state.y;draw();};})(a0,tx,ty,tr),my);
+        if(my!==runToken)return;
+        state={x:tx,y:ty,h:a0.h,pen:true,col:'cyan'};grab(nc);
+      }
+      draw();
+      if(bumped){running=false;runLabel();say(t('bump'),'warn');sfx.fail();statFail();failed();return;}
+      if(p===Infinity&&i%30===29)await new Promise(function(r){setTimeout(r,0);});
+      if(my!==runToken)return;
+      continue;
+    }
+    if(op.type==='move'){
+      var sg=null;if(from.pen){sg={x1:from.x,y1:from.y,x2:from.x,y2:from.y,col:from.col};drawn.push(sg);}
+      if(p!==Infinity)sfx.move();
+      var lim=edgeFraction(from,step(from,op,1));
+      await anim(op.val*lim/p,(function(o,fr,s2,k){return function(q){state=step(fr,o,q*k);if(s2){s2.x2=state.x;s2.y2=state.y;cover(s2);}draw();showPct();};})(op,from,sg,lim),my);
+      if(my!==runToken)return;
+      if(sg&&targetSegs.length)sg.parts=partsOf(sg);
+      if(lim<1){running=false;runLabel();draw();say(t('edge'),'warn');sfx.fail();statFail();return;}
+    }else if(op.type==='turn'){
+      if(p!==Infinity)sfx.turn();
+      await anim(op.val/(p*1.6),(function(o,fr){return function(q){state=step(fr,o,q);draw();};})(op,from),my);
+    }else{
+      state=step(from,op,1);
+      if(p!==Infinity){sfx.pen();await anim(90,function(){draw();},my);}else draw();
+    }
+    if(my!==runToken)return;
+    if(p===Infinity&&i%60===59)await new Promise(function(r){setTimeout(r,0);});
+    if(my!==runToken)return;
+  }
+  running=false;highlight(null);runLabel();
+  check();
+}
+function check(){
+  var lv=level;
+  if(lv.maze){
+    var cc=cellOf(state),atGoal=cc[0]===lv.maze.goal[0]&&cc[1]===lv.maze.goal[1],all=gemsGot()>=lv.maze.gems.length;
+    if(atGoal&&all){win();return;}
+    sfx.fail();statFail();say(t(atGoal?'mzNoGems':'mzNoGoal'),'warn');failed();return;
+  }
+  if(lv.free){
+    say(t(drawn.length?'freeGood':'freeNone'),drawn.length?'good':'warn');
+    if(drawn.length){save.freeRuns=(save.freeRuns||0)+1;persist();checkAch().forEach(announce);}
+    return;
+  }
+  if(!drawn.length){say(t('noLines'),'warn');sfx.fail();statFail();return;}
+  var a=covered(samples(targetSegs),drawn),b=covered(samples(drawn),targetSegs);
+  if(a&&b){win();return;}
+  sfx.fail();statFail();
+  say(t(b?'partial':a?'extra':'wrong'),'warn');
+  failed();   /* a quiet nudge: after two misses the light bulb wiggles, nothing pops up */
+}
+function win(){
+  var lv=level,n=countBlocks(program),s=n<=lv.par?3:n<=lv.two?2:1;
+  if(peeked)s=1;
+  var before=rankOf(totalStars()),scoreBefore=score(),firstEver=doneCount()===0;
+  if(s>st(lv))save.stars[lv.id]=s;
+  var lampWon=!hintUsed&&!peeked&&!save.clean[lv.id];
+  if(!hintUsed&&!peeked)save.clean[lv.id]=1;
+  if(lampWon&&save.lamps<5)save.lamps++;else lampWon=false;
+  persist();                                   /* progress is saved the moment the figure matches */
+  if(!lv.free)stat({e:'level',w:lv.w.id,l:lv.id,s:s,h:Math.min(5,(save.hintsOpen[lv.id]?1:0)+(peeked?2:0))});
+  var fresh=checkAch(),after=rankOf(totalStars()),gained=score()-scoreBefore;
+  starsEl($('#lvstars'),st(lv));
+  starsEl($('#rstars'),s);
+  $('#winBot').innerHTML=bait('happy',84,save.avatar,save.acc);
+  $('#rtext').textContent=(peeked?t('winPeek'):s===3?t('win3',{name:save.name,n:n}):t('winLess',{n:n,p:lv.par}))+(firstEver&&!peeked?' '+t('winFirst'):'');
+  $('#rlamp').hidden=!lampWon;lampBtn();
+  $('#rgain').hidden=gained<=0;$('#rgain').textContent=t('gain',{n:gained});
+  var ra=$('#rach');ra.textContent='';ra.hidden=!fresh.length;
+  fresh.forEach(function(a){ra.appendChild(badgeEl(a));});
+  $('#rrank').hidden=after<=before;
+  if(after>before)$('#rrank').textContent=t('newRank',{r:L(RANKS[after][1])});
+  var nxt=nextIn(lv);
+  $('#next').textContent=nxt&&unlocked(nxt)?t('next'):t('toLevels');
+  sfx.win(s);confetti();
+  var line=$('#rtext').textContent;setTimeout(function(){if(!$('#winModal').hidden)speak(line);},1200);
+  var my=runToken;
+  anim(reducedMotion()?0:700,function(q){spin=360*q*(2-q);if(q>=1)spin=0;draw();},my).then(function(){
+    if(my===runToken)openModal('winModal');
+  });
+}
+
+/* ---------- confetti ---------- */
+var fx=$('#fx'),fxc=fx.getContext('2d'),parts=[],fxRun=false;
+function confetti(){
+  if(reducedMotion())return;
+  fx.width=window.innerWidth;fx.height=viewH();
+  var cols=['#FFD60A','#FF4F8B','#4CF2FF','#7C5CFF','#5FE3A1'];
+  for(var i=0;i<110;i++)parts.push({x:fx.width/2+(Math.random()-0.5)*120,y:fx.height*0.35,vx:(Math.random()-0.5)*11,vy:-Math.random()*11-3,
+    r:Math.random()*5+3,c:cols[i%cols.length],a:Math.random()*6,va:(Math.random()-0.5)*0.4,life:0});
+  if(!fxRun){fxRun=true;requestAnimationFrame(fxTick);}
+}
+function fxTick(){
+  fxc.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(function(p){return p.life<130&&p.y<fx.height+20;});
+  parts.forEach(function(p){
+    p.life++;p.vy+=0.28;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.a);fxc.globalAlpha=Math.max(0,1-p.life/130);
+    fxc.fillStyle=p.c;fxc.fillRect(-p.r,-p.r/2,p.r*2,p.r);fxc.restore();
+  });
+  if(parts.length)requestAnimationFrame(fxTick);else{fxRun=false;fxc.clearRect(0,0,fx.width,fx.height);}
+}
+
+/* ---------- program editor ---------- */
+function findNode(id,list){
+  list=list||program;
+  for(var i=0;i<list.length;i++){
+    if(list[i].id===id)return list[i];
+    if(list[i].children){var f=findNode(id,list[i].children);if(f)return f;}
+  }
+  return null;
+}
+function findParent(id,list){
+  list=list||program;
+  for(var i=0;i<list.length;i++){
+    if(list[i].id===id)return {arr:list,idx:i};
+    if(list[i].children){var f=findParent(id,list[i].children);if(f)return f;}
+  }
+  return null;
+}
+function make(kind){
+  var n=kind==='move'?M(level&&level.maze?1:100):kind==='until'?U():kind==='repeat'?Rep(4,[]):kind==='pen'?PU():kind==='color'?{type:'color',dir:'yellow'}:(kind==='left'?Lt(90):Rt(90));
+  n.id=nid();return n;
+}
+function mkSel(id,opts,val,onchange){
+  var s=document.createElement('select');s.id=id;
+  opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op);});
+  s.value=String(val);
+  s.addEventListener('change',function(){onchange(s.value);changed(true);});
+  return s;
+}
+function nums(a,pre,suf){return a.map(function(v){return [v,(pre||'')+String(v)+(suf||'')];});}
+function iconEl(name){var w=el('span');w.innerHTML=ICON[name];return w.firstChild;}
+function labelFor(n,label){
+  if(n.type==='move'){
+    label.appendChild(iconEl('move'));
+    label.appendChild(mkSel(n.id+'-dir',[['forward',t('forward')],['back',t('back')]],n.dir,function(v){n.dir=v;}));
+    label.appendChild(mkSel(n.id+'-val',nums(level.maze?[1,2,3,4,5,6,7]:DIST),n.val,function(v){n.val=+v;}));
+  }else if(n.type==='turn'){
+    var ic=iconEl(n.dir);label.appendChild(ic);
+    label.appendChild(mkSel(n.id+'-dir',[['right',t('right')],['left',t('left')]],n.dir,function(v){n.dir=v;var nw=iconEl(v);label.replaceChild(nw,label.firstChild);}));
+    label.appendChild(mkSel(n.id+'-val',nums(level.maze?[90,180]:ANG,'','°'),n.val,function(v){n.val=+v;}));
+  }else if(n.type==='until'){
+    label.appendChild(iconEl('until'));label.appendChild(el('span','',t('untilWall')));
+  }else if(n.type==='repeat'){
+    label.appendChild(iconEl('repeat'));
+    label.appendChild(mkSel(n.id+'-val',nums(REP,'×'),n.val,function(v){n.val=+v;}));
+    label.appendChild(el('span','',t('times')));
+  }else if(n.type==='pen'){
+    label.appendChild(iconEl('pen'));
+    label.appendChild(mkSel(n.id+'-dir',[['up',t('penUp')],['down',t('penDown')]],n.dir,function(v){n.dir=v;}));
+  }else{
+    label.appendChild(iconEl('color'));
+    label.appendChild(mkSel(n.id+'-dir',COLORS.map(function(c){return [c,t(c)];}),n.dir,function(v){n.dir=v;}));
+  }
+}
+function renderNode(n){
+  var b=el('div','block '+n.type+(n.id===targetId?' target':''));b.dataset.id=n.id;
+  var row=el('div','row');
+  var grip=el('button','grip');grip.type='button';grip.innerHTML=GRIP;grip.setAttribute('aria-label',t('dragBlock'));
+  grip.addEventListener('pointerdown',function(e){beginDrag(e,{node:n,el:b,handle:grip});});
+  var label=el('div','label');labelFor(n,label);
+  var del=el('button','del','✕');del.type='button';del.setAttribute('aria-label',t('delBlock'));
+  del.addEventListener('click',function(){var p=findParent(n.id);if(p)p.arr.splice(p.idx,1);if(targetId&&!findNode(targetId))targetId=null;sfx.del();changed();});
+  row.appendChild(grip);row.appendChild(label);row.appendChild(del);b.appendChild(row);
+  if(n.type==='repeat'){
+    b.appendChild(renderList(n.children,n.id));
+    var into=el('button','into',t(n.id===targetId?'tapDone':'tapHere'));into.type='button';
+    into.addEventListener('click',function(){targetId=(targetId===n.id)?null:n.id;renderProgram();});
+    b.appendChild(into);
+  }
+  return b;
+}
+function renderList(arr,listId){
+  var d=el('div','list'+(listId==='root'?' root':''));d.dataset.list=listId;d.dataset.empty=t(listId==='root'?'emptyProg':'emptyRep');
+  arr.forEach(function(n){d.appendChild(renderNode(n));});
+  return d;
+}
+function renderProgram(){
+  var root=$('#program'),keep=root.scrollTop;root.textContent='';
+  root.appendChild(renderList(program,'root'));root.scrollTop=keep;
+  $('#count').textContent=t('count',{n:countBlocks(program)})+(level&&!level.free?t('par',{p:level.par}):'');
+}
+function changed(keepDom){
+  peeked=false;
+  resetStage();
+  if(!keepDom)renderProgram();
+}
+function addBlock(kind){
+  var n=make(kind),tg=targetId&&findNode(targetId);
+  (tg?tg.children:program).push(n);
+  if(kind==='repeat')targetId=n.id;
+  sfx.add();changed();
+  speak(t({move:'forward',right:'right',left:'left',repeat:'palRepeat',pen:'palPen',color:'palColor'}[kind]));
+  var b=document.querySelector('#program .block[data-id="'+n.id+'"]');
+  if(b)reveal(b);
+}
+var PAL={move:['move','100','palMove'],right:['turn','90°','palRight'],left:['turn','90°','palLeft'],repeat:['repeat','×4','palRepeat'],pen:['pen','','palPen'],color:['color','','palColor'],until:['until','','palUntil']};
+function renderPalette(){
+  var box=$('#palette');box.textContent='';
+  level.tools.forEach(function(kind){
+    var b=el('button','pal '+PAL[kind][0]);b.type='button';b.id='pal-'+kind;
+    var cap=kind==='move'&&level.maze?'1':PAL[kind][1];
+    b.innerHTML=ICON[kind]+(cap?'<span>'+cap+'</span>':'');
+    b.setAttribute('aria-label',t(PAL[kind][2]));
+    b.addEventListener('pointerdown',function(e){beginDrag(e,{kind:kind,el:b,handle:b});});
+    b.addEventListener('click',function(e){if(e.detail===0)addBlock(kind);});
+    box.appendChild(b);
+  });
+}
+
+/* ---------- drag and drop (pointer events, works with touch) ---------- */
+var drag=null;
+function beginDrag(e,src){
+  if(drag||(e.button!==undefined&&e.button>0))return;
+  drag={src:src,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,active:false,pid:e.pointerId,ghost:null,ph:null,ox:0,oy:0};
+  try{src.handle.setPointerCapture(e.pointerId);}catch(_){}
+  src.handle.addEventListener('pointermove',onDragMove);
+  src.handle.addEventListener('pointerup',onDragEnd);
+  src.handle.addEventListener('pointercancel',onDragCancel);
+}
+function activateDrag(){
+  var d=drag,r=d.src.el.getBoundingClientRect();
+  d.active=true;resetStage();
+  var g=d.src.el.cloneNode(true);g.removeAttribute('id');g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+  var a=d.src.el.querySelectorAll('select'),b=g.querySelectorAll('select');
+  for(var i=0;i<a.length;i++){b[i].value=a[i].value;b[i].removeAttribute('id');}
+  d.ox=d.x0-r.left;d.oy=d.y0-r.top;
+  document.body.appendChild(g);d.ghost=g;
+  if(d.src.node)d.src.el.classList.add('dragging');
+  d.ph=el('div','dropline');
+  requestAnimationFrame(autoScroll);
+}
+function onDragMove(e){
+  var d=drag;if(!d||e.pointerId!==d.pid)return;
+  d.x=e.clientX;d.y=e.clientY;
+  if(!d.active){if(Math.hypot(d.x-d.x0,d.y-d.y0)<8)return;activateDrag();}
+  e.preventDefault();
+  d.ghost.style.transform='translate('+(d.x-d.ox)+'px,'+(d.y-d.oy)+'px)';
+  updateDrop();
+}
+function listDepth(l){var n=0,p=l.parentNode;while(p&&p.id!=='program'){if(p.classList&&p.classList.contains('list'))n++;p=p.parentNode;}return n;}
+function locate(x,y){
+  var d=drag,best=null,bd=-1,er=$('#editor').getBoundingClientRect(),pr=$('#program').getBoundingClientRect();
+  if(x<er.left-20||x>er.right+20||y<pr.top-24||y>er.bottom+40)return null;
+  var lists=document.querySelectorAll('#program .list');
+  for(var i=0;i<lists.length;i++){
+    var l=lists[i];
+    if(d.src.node&&d.src.el.contains(l))continue;
+    var r=l.getBoundingClientRect();
+    if(x>=r.left-10&&x<=r.right+10&&y>=r.top-6&&y<=r.bottom+6){var dp=listDepth(l);if(dp>bd){best=l;bd=dp;}}
+  }
+  if(!best)best=document.querySelector('#program .list.root');
+  var before=null,kids=best.children;
+  for(var k=0;k<kids.length;k++){
+    var c=kids[k];
+    if(!c.classList.contains('block')||c===d.src.el)continue;
+    var cr=c.getBoundingClientRect();
+    if(y<cr.top+cr.height/2){before=c;break;}
+  }
+  return {list:best,before:before};
+}
+function updateDrop(){
+  var d=drag,loc=locate(d.x,d.y);
+  if(!loc){if(d.ph.parentNode)d.ph.parentNode.removeChild(d.ph);return;}
+  if(d.ph.parentNode===loc.list&&d.ph.nextSibling===loc.before)return;
+  loc.list.insertBefore(d.ph,loc.before);
+}
+function autoScroll(){
+  var d=drag;if(!d||!d.active)return;
+  var box=$('#program'),r=box.getBoundingClientRect(),m=34,v=0;
+  if(d.y<r.top+m&&d.y>r.top-50)v=-7;else if(d.y>r.bottom-m&&d.y<r.bottom+70)v=7;
+  if(v){var was=box.scrollTop;box.scrollTop+=v;if(box.scrollTop!==was)updateDrop();}
+  requestAnimationFrame(autoScroll);
+}
+function endDrag(){
+  var d=drag;if(!d)return;
+  d.src.handle.removeEventListener('pointermove',onDragMove);
+  d.src.handle.removeEventListener('pointerup',onDragEnd);
+  d.src.handle.removeEventListener('pointercancel',onDragCancel);
+  try{d.src.handle.releasePointerCapture(d.pid);}catch(_){}
+  if(d.ghost&&d.ghost.parentNode)d.ghost.parentNode.removeChild(d.ghost);
+  if(d.ph&&d.ph.parentNode)d.ph.parentNode.removeChild(d.ph);
+  d.src.el.classList.remove('dragging');
+  drag=null;
+}
+function onDragCancel(e){if(drag&&e.pointerId===drag.pid)endDrag();}
+function onDragEnd(e){
+  var d=drag;if(!d||e.pointerId!==d.pid)return;
+  if(!d.active){var kind=d.src.kind;endDrag();if(kind)addBlock(kind);return;}
+  var listEl=d.ph.parentNode,moved=false;
+  if(listEl){
+    var idx=0,kids=listEl.children;
+    for(var i=0;i<kids.length;i++){
+      if(kids[i]===d.ph)break;
+      if(kids[i].classList.contains('block')&&kids[i]!==d.src.el)idx++;
+    }
+    var listId=listEl.dataset.list,node=d.src.node;
+    if(node){var p=findParent(node.id);if(p)p.arr.splice(p.idx,1);}else node=make(d.src.kind);
+    var arr=listId==='root'?program:(findNode(listId)||{children:program}).children;
+    arr.splice(Math.min(idx,arr.length),0,node);
+    moved=true;
+  }
+  endDrag();
+  if(moved){sfx.drop();changed();}
+}
+
+/* ---------- level flow ---------- */
+function openLevel(lv){
+  if(level)programs[level.id]=program;
+  level=lv;program=programs[lv.id]||[];targetId=null;peeked=false;
+  targetSegs=(lv.free||lv.maze)?[]:simulate(lv.sol,lv.start);targetPts=samples(targetSegs);
+  $('#lvname').textContent=lv.free?L(lv.n):(lv.chapter+1)+'.'+(lv.li+1)+' '+L(lv.n);
+  starsEl($('#lvstars'),lv.free?0:st(lv));$('#lvstars').hidden=!!lv.free;
+  $('#taskBot').innerHTML=bait('talk',44,save.avatar,save.acc);
+  $('#back').innerHTML=ICON.backArrow;$('#reset').innerHTML=ICON.toStart;
+  $('#speed').textContent=SPEEDLABEL[save.speed-1];
+  $('#hintText').textContent=L(lv.hn);
+  $('#program').scrollTop=0;
+  fails=0;hintUsed=!!save.hintsOpen[lv.id];$('#hintBtn').classList.remove('nudge');lampBtn();
+  $('#howBtn').hidden=!LEVEL_INTRO[lv.id];
+  renderPalette();renderProgram();show('play');resetStage();
+  if(LEVEL_INTRO[lv.id]&&!save.seen[LEVEL_INTRO[lv.id]])showIntro(LEVEL_INTRO[lv.id]);
+  else if(!lv.free&&!save.seen.basic&&!program.length)startTutorial();
+  else speak(L(lv.t));
+}
+
+/* ---------- popups: toast, lessons, guided first steps ---------- */
+var toastQ=[],toastOn=false;
+function announce(a){
+  var box=el('div'),b=badgeEl(a);b.querySelector('small').textContent=t('achNew');box.appendChild(b);
+  toastQ.push(box);if(!toastOn)toastNext();
+}
+function toastNext(){
+  var e=$('#toast'),n=toastQ.shift();
+  if(!n){toastOn=false;e.hidden=true;return;}
+  toastOn=true;e.textContent='';e.appendChild(n);e.hidden=false;e.classList.remove('in');void e.offsetWidth;e.classList.add('in');
+  tone(988,0.12,'triangle',0.08);tone(1319,0.2,'triangle',0.08,0.1);
+  setTimeout(toastNext,2700);
+}
+var introKey='',introPage=0,introAfter=null;
+function showIntro(key){
+  introKey=key;introPage=0;
+  $('#introBot').innerHTML=bait('talk',64,save.avatar,save.acc);
+  renderIntro();openModal('introModal');
+}
+function renderIntro(){
+  var it=INTROS[introKey],last=introPage>=it.pages.length-1;
+  $('#introTitle').textContent=L(it.n);
+  $('#introText').textContent=L(it.pages[introPage]);speak(L(it.pages[introPage]));
+  var pic=it.pics&&it.pics[introPage],pb=$('#introPic');pb.hidden=!pic;pb.innerHTML=pic?PICS[pic]():'';
+  var d=$('#introDots');d.textContent='';d.hidden=it.pages.length<2;
+  it.pages.forEach(function(_,i){d.appendChild(el('i',i===introPage?'on':''));});
+  $('#introNext').textContent=t(last?'gotIt':'next');
+}
+$('#introNext').addEventListener('click',function(){
+  var it=INTROS[introKey];
+  if(introPage<it.pages.length-1){introPage++;renderIntro();sfx.add();return;}
+  closeModal('introModal');
+  var first=!save.seen[introKey];save.seen[introKey]=1;persist();
+  if(screenName!=='play')return;
+  if(!save.seen.basic&&!level.free&&!program.length)startTutorial();
+  else if(first&&it.spot&&$(it.spot))coach([{sel:it.spot,text:it.spotText}]);
+});
+var coachSteps=null,coachI=0,coachDone=null,coachEl=null;
+function coach(steps,done){coachSteps=steps;coachI=0;coachDone=done||null;$('#coachBot').innerHTML=bait('talk',52,save.avatar,save.acc);$('#coach').hidden=false;coachShow();}
+function coachClick(){coachAdvance();}
+function coachShow(){
+  var s=coachSteps[coachI];
+  if(coachEl)coachEl.removeEventListener('click',coachClick);
+  coachEl=$(s.sel);
+  $('#coachText').textContent=t(s.text);speak(t(s.text));
+  $('#coachNext').hidden=!!s.wait;
+  $('#coachNext').textContent=t(coachI>=coachSteps.length-1?'gotIt':'next');
+  $('#coachSkip').hidden=coachSteps.length<2;
+  if(s.wait&&coachEl)coachEl.addEventListener('click',coachClick);
+  coachPlace();
+}
+function coachPlace(){
+  if(!coachSteps||!coachEl)return;
+  var r=coachEl.getBoundingClientRect(),p=6,W=window.innerWidth,H=viewH();
+  var x1=Math.max(0,r.left-p),y1=Math.max(0,r.top-p),x2=Math.min(W,r.right+p),y2=Math.min(H,r.bottom+p);
+  var sh=document.querySelectorAll('#coach .shade'),boxes=[[0,0,W,y1],[0,y2,W,H-y2],[0,y1,x1,y2-y1],[x2,y1,W-x2,y2-y1]];
+  boxes.forEach(function(b,i){sh[i].style.cssText='left:'+b[0]+'px;top:'+b[1]+'px;width:'+Math.max(0,b[2])+'px;height:'+Math.max(0,b[3])+'px';});
+  $('#coach .ring').style.cssText='left:'+x1+'px;top:'+y1+'px;width:'+(x2-x1)+'px;height:'+(y2-y1)+'px';
+  var tip=$('#coach .tip'),top=(y1+y2)/2>H/2;
+  tip.style.top=top?'calc(12px + env(safe-area-inset-top))':'auto';
+  tip.style.bottom=top?'auto':'calc(12px + env(safe-area-inset-bottom))';
+  if(W>=700){var onLeft=(x1+x2)/2<W/2;tip.style.left=onLeft?'auto':'12px';tip.style.right=onLeft?'12px':'auto';}
+  else{tip.style.left='12px';tip.style.right='12px';}
+}
+function coachEnd(){
+  if(coachEl)coachEl.removeEventListener('click',coachClick);
+  $('#coach').hidden=true;var d=coachDone;coachSteps=null;coachEl=null;coachDone=null;if(d)d();
+}
+function coachAdvance(){if(!coachSteps)return;if(coachI>=coachSteps.length-1){coachEnd();return;}coachI++;sfx.add();setTimeout(coachShow,60);}
+$('#coachNext').addEventListener('click',coachAdvance);
+$('#coachSkip').addEventListener('click',coachEnd);
+window.addEventListener('resize',coachPlace);
+function startTutorial(){
+  coach([{sel:'#cv',text:'tut1'},{sel:'#pal-move',text:'tut2',wait:true},{sel:'#program',text:'tut3'},{sel:'#run',text:'tut4',wait:true}],
+    function(){save.seen.basic=1;persist();});
+}
+function startHomeTour(){
+  coach([{sel:'.phead',text:'tourMe'},{sel:'#worlds',text:'tourWorlds'},{sel:'#world-draw',text:'tourGoWorld'}],function(){save.seen.home=1;persist();});
+}
+function startMapTour(){
+  coach([{sel:'#tabs',text:'tourTabs'},{sel:'#chapter',text:'tourLevels'},{sel:'#continueBtn',text:'tourGo'}],function(){save.seen.map=1;persist();});
+}
+function goHome(){renderHome();show('home');if(!save.seen.home)startHomeTour();}
+function goMap(){renderMap();show('map');if(!save.seen.map)startMapTour();}
+$('#homeBtn').addEventListener('click',function(){if(coachSteps)coachEnd();goHome();});
+/* swipe left or right on the chapter card to change chapter */
+(function(){
+  var box=$('#chapter'),x0=0,y0=0,on=false;
+  box.addEventListener('touchstart',function(e){if(e.touches.length===1){on=true;x0=e.touches[0].clientX;y0=e.touches[0].clientY;}},{passive:true});
+  box.addEventListener('touchend',function(e){
+    if(!on)return;on=false;
+    var c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;
+    if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    var n=Math.max(0,Math.min(CHAPTERS.length-1,curCh+(dx<0?1:-1)));
+    if(n!==curCh){curCh=n;sfx.add();renderMap();}
+  },{passive:true});
+})();
+function lampBtn(){$('#hintBtn').innerHTML=ICON.bulb+'<span class="lampn">'+save.lamps+'</span>';}
+function renderHelp(){
+  var free=!!level.free,opened=free||!!save.hintsOpen[level.id];
+  $('#lampLine').innerHTML=ICON.bulb+'<span>'+t('lampsLeft',{n:save.lamps})+'</span>';
+  $('#hintText').hidden=!opened;$('#hintText').textContent=L(level.hn);
+  $('#hintBuy').hidden=opened;$('#hintBuy').textContent=t('buyHint');$('#hintBuy').disabled=save.lamps<1;
+  $('#solBtn').textContent=t(free?'showExample':'buySol');$('#solBtn').disabled=!free&&save.lamps<2;
+  lampBtn();
+}
+function openHint(){$('#hintBtn').classList.remove('nudge');renderHelp();openModal('hintModal');}
+$('#hintBuy').addEventListener('click',function(){
+  if(save.lamps<1)return;
+  save.lamps--;save.hintsOpen[level.id]=1;hintUsed=true;persist();sfx.add();renderHelp();speak(L(level.hn));
+});
+function shopSay(text){$('#shopMsg').textContent=text||t('shopInfo');}
+function trailPrev(id){
+  var col=id==='rainbow'?'':'#7C5CFF',o='<svg viewBox="0 0 44 26" aria-hidden="true">';
+  if(id==='rainbow'){['#FF4F8B','#FFD60A','#5FE3A1','#4CF2FF'].forEach(function(c,i){o+='<line x1="'+(4+i*9.500)+'" y1="13" x2="'+(12+i*9.500)+'" y2="13" stroke="'+c+'" stroke-width="5" stroke-linecap="round"/>';});}
+  else if(id==='dots')o+='<line x1="5" y1="13" x2="40" y2="13" stroke="'+col+'" stroke-width="5.500" stroke-linecap="round" stroke-dasharray="0.1 8.500"/>';
+  else if(id==='glow')o+='<line x1="6" y1="13" x2="38" y2="13" stroke="#4CF2FF" stroke-width="9" stroke-linecap="round" opacity=".35"/><line x1="6" y1="13" x2="38" y2="13" stroke="#4CF2FF" stroke-width="4" stroke-linecap="round"/>';
+  else o+='<line x1="6" y1="13" x2="38" y2="13" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/>';
+  return o+'</svg>';
+}
+function shopItem(box,id,html,label,price,owned,worn,onWear,rank){
+  var locked=!owned&&rank>0&&rankOf(totalStars())<rank,rn=locked?L(RANKS[rank][1]):'';
+  var b=el('button','shopitem'+(worn?' on':owned?' own':locked?' lock':''));b.type='button';b.id='shop-'+(id||'none');
+  var tag=el('span','tag');
+  if(worn)tag.textContent='✓';else if(owned)tag.textContent=t('own');
+  else if(locked){tag.textContent=t('fromRank',{r:rn});var lk=el('span','lk');lk.innerHTML=ICON.lock;b.appendChild(lk);}
+  else{tag.innerHTML=ICON.bolt;tag.appendChild(document.createTextNode(String(price)));}
+  b.insertAdjacentHTML('afterbegin',html);b.appendChild(tag);
+  b.setAttribute('aria-label',label+', '+(worn?t('worn'):owned?t('own'):locked?t('lockedRank',{r:rn}):t('bolts',{n:price})));
+  b.addEventListener('click',function(){
+    if(locked){shopSay(t('lockedRank',{r:rn}));sfx.fail();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return;}
+    if(!owned){
+      var lack=price-score();
+      if(lack>0){shopSay(t('notEnough',{n:lack}));sfx.fail();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return;}
+      save.spent=(save.spent||0)+price;save.owned[id]=1;sfx.win(0);onWear();persist();renderShop();shopSay(t('bought'));return;
+    }
+    onWear();persist();sfx.add();renderShop();
+  });
+  box.appendChild(b);
+}
+function renderShop(){
+  $('#shopBot').innerHTML=bait('happy',84,save.avatar,save.acc);
+  $('#shopBal').innerHTML=ICON.bolt+'<span>'+t('bolts',{n:score()})+'</span>';
+  var box=$('#shopColors');box.textContent='';
+  AVATARS.forEach(function(_,i){
+    var it=SHOP.colors[i-FREE_AVATARS],id=it?it.id:'c'+i,owned=!it||!!save.owned[id];
+    shopItem(box,id,bait('talk',46,i),t('colorN',{n:i+1}),it?it.price:0,owned,save.avatar===i,function(){save.avatar=i;},it&&it.rank);
+  });
+  box=$('#shopAcc');box.textContent='';
+  SHOP.acc.forEach(function(it){
+    shopItem(box,it.id,bait('talk',46,save.avatar,it.id),t(it.n),it.price,!it.price||!!save.owned[it.id],(save.acc||'')===it.id,function(){save.acc=it.id;},it.rank);
+  });
+  box=$('#shopTrail');box.textContent='';
+  SHOP.trail.forEach(function(it){
+    shopItem(box,it.id,'<span class="prev">'+trailPrev(it.id)+'</span>',t(it.n),it.price,!it.price||!!save.owned[it.id],(save.trail||'solid')===it.id,function(){save.trail=it.id;},it.rank);
+  });
+  $('#shopLamp').innerHTML=ICON.bulb+'<span></span>';$('#shopLamp').lastChild.textContent=t('shopLamp',{p:SHOP.lamp})+' ('+save.lamps+'/5)';
+  if(screenName==='home')renderHome();
+}
+function openShop(){renderShop();shopSay('');openModal('shopModal');}
+$('#shopBtn').addEventListener('click',openShop);
+$('#shopClose').addEventListener('click',function(){closeModal('shopModal');});
+$('#shopModal').addEventListener('click',function(e){if(e.target===e.currentTarget)closeModal('shopModal');});
+$('#shopName').addEventListener('click',function(){closeModal('shopModal');openHello(true);});
+$('#shopLamp').addEventListener('click',function(){
+  if(save.lamps>=5){shopSay(t('lampFull'));return;}
+  var lack=SHOP.lamp-score();
+  if(lack>0){shopSay(t('notEnough',{n:lack}));sfx.fail();return;}
+  save.spent=(save.spent||0)+SHOP.lamp;save.lamps++;persist();sfx.add();renderShop();shopSay(t('bought'));
+});
+function renderAch(){
+  $('#achTitle').textContent=t('achievements');
+  $('#achSum').textContent=t('achSum',{a:achCount(),b:ACH.length,d:doneCount(),l:LEVELS.length});
+  var box=$('#achList');box.textContent='';
+  ACH.forEach(function(a){box.appendChild(badgeEl(a,!save.ach[a.id]));});
+}
+function toMap(){hush();if(level)programs[level.id]=program;runToken++;running=false;closeModal('winModal');if(coachSteps)coachEnd();screenName='map';applyUpdate();if(level){if(level.w!==world)setWorld(level.w);if(!level.free)curCh=level.chapter;}goMap();}
+
+$('#run').addEventListener('click',run);
+$('#reset').addEventListener('click',function(){resetStage();});
+$('#speed').addEventListener('click',function(){save.speed=save.speed%4+1;persist();$('#speed').textContent=SPEEDLABEL[save.speed-1];});
+$('#hintBtn').addEventListener('click',openHint);
+$('#howBtn').addEventListener('click',function(){closeModal('hintModal');showIntro(LEVEL_INTRO[level.id]);});
+$('#achBtn').addEventListener('click',function(){renderAch();openModal('achModal');});
+$('#achClose').addEventListener('click',function(){closeModal('achModal');});
+$('#hintClose').addEventListener('click',function(){closeModal('hintModal');});
+$('#solBtn').addEventListener('click',function(){
+  if(!level.free){if(save.lamps<2)return;save.lamps-=2;hintUsed=true;persist();}
+  program=clone(level.sol);targetId=null;changed();peeked=!level.free;closeModal('hintModal');lampBtn();say(t('solLoaded'),'good');
+});
+$('#again').addEventListener('click',function(){resetStage();});
+$('#next').addEventListener('click',function(){var n=nextIn(level);closeModal('winModal');if(n&&unlocked(n))openLevel(n);else toMap();});
+$('#back').addEventListener('click',toMap);
+$('#freeBtn').addEventListener('click',function(){openLevel(FREE);});
+$('#avaBtn').addEventListener('click',openShop);
+$('#setBtn').addEventListener('click',function(){renderSettings();openModal('setModal');});
+$('#setClose').addEventListener('click',function(){closeModal('setModal');});
+$('#replay').addEventListener('click',function(){save.seen.home=0;save.seen.map=0;save.seen.basic=0;persist();closeModal('setModal');startHomeTour();});
+['hintModal','setModal','achModal'].forEach(function(id){$('#'+id).addEventListener('click',function(e){if(e.target===e.currentTarget)closeModal(id);});});
+function twoTap(btn,idle,armedKey,action){
+  var armed=0;
+  btn.addEventListener('click',function(){
+    if(Date.now()-armed<3000){armed=0;idle();action();return;}
+    armed=Date.now();btn.textContent=t(armedKey);
+    setTimeout(function(){if(armed&&Date.now()-armed>=2900){armed=0;idle();}},3000);
+  });
+}
+twoTap($('#clear'),function(){$('#clear').innerHTML=ICON.trash;},'clear2',function(){program=[];targetId=null;changed();});
+twoTap($('#wipe'),function(){$('#wipe').textContent=t('wipe');},'wipe2',function(){save.stars={};save.clean={};save.ach={};save.seen={};save.hintsOpen={};save.owned={};save.acc='';save.trail='solid';save.spent=0;if(save.avatar>=FREE_AVATARS)save.avatar=0;save.lamps=3;save.freeRuns=0;persist();programs={};setWorld(WORLDS[0]);closeModal('setModal');goHome();});
+
+/* ---------- anonymous statistics (owner approved 29.11.2026) ----------
+   Sent only from the installed app, only while the settings switch is on (on by default). Nothing but counters:
+   install (first launch from the icon), open (at most once a UTC day, with a bucket of days since install), level
+   (world, level id, stars, light bulbs spent) and fail (at most once per level per session). No name, no profile,
+   no device id, no cookies. The install day lives in its own key on the device and is never sent; only the bucket is.
+   Offline, events wait in a small queue (at most 50). Server: stats/worker.js (shikarno-stats). */
+var STATS_URL='https://shikarno-stats.manageit-blog.workers.dev/e',SKEY='kod-bajta-stats-v1',SQKEY='kod-bajta-stats-q-v1',statFailed={};
+var sinfo={};try{sinfo=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};if(typeof sinfo!=='object')sinfo={};}catch(e){sinfo={};}
+function statsOn(){return sinfo.off!==1;}
+function sSave(){try{localStorage.setItem(SKEY,JSON.stringify(sinfo));}catch(e){}}
+function sQueue(){try{var q=JSON.parse(localStorage.getItem(SQKEY)||'[]');return Array.isArray(q)?q:[];}catch(e){return [];}}
+function sStore(q){try{if(q.length)localStorage.setItem(SQKEY,JSON.stringify(q.slice(-50)));else localStorage.removeItem(SQKEY);}catch(e){}}
+function sSend(body){
+  try{if(navigator.sendBeacon)return navigator.sendBeacon(STATS_URL,body);}catch(e){}
+  try{if(window.fetch){fetch(STATS_URL,{method:'POST',body:body,keepalive:true,mode:'no-cors',credentials:'omit',headers:{'content-type':'text/plain'}}).catch(function(){});return true;}}catch(e){}
+  return false;
+}
+function statFlush(){
+  if(!statsOn()){sStore([]);return;}
+  if(!isStandalone()||navigator.onLine===false)return;
+  var left=[];
+  sQueue().forEach(function(ev){if(left.length||!sSend(JSON.stringify(ev)))left.push(ev);});
+  sStore(left);
+}
+function stat(ev){
+  if(!statsOn()||!isStandalone())return;
+  var q=sQueue();q.push(ev);sStore(q);statFlush();
+}
+function statFail(){
+  if(!level||level.free||statFailed[level.id])return;
+  statFailed[level.id]=1;stat({e:'fail',w:level.w.id,l:level.id});
+}
+function statsSwitch(on){if(on)delete sinfo.off;else{sinfo.off=1;sStore([]);}sSave();}
+function utcDay(){return new Date().toISOString().slice(0,10);}
+function dBucket(d){return d<=0?'0':d===1?'1':d<=3?'2-3':d<=7?'4-7':d<=14?'8-14':d<=30?'15-30':'31+';}
+function statBoot(){
+  var today=utcDay();
+  if(!sinfo.since){
+    sinfo.since=today;
+    if(save.name||totalStars()>0)sinfo.old=1;   /* the game was already here before statistics: not a new install */
+    sSave();
+    if(!sinfo.old)stat({e:'install'});
+  }
+  if(sinfo.last!==today&&statsOn()){
+    sinfo.last=today;sSave();
+    stat({e:'open',d:sinfo.old?'old':dBucket(Math.round((Date.parse(today)-Date.parse(sinfo.since))/864e5))});
+  }
+  statFlush();
+}
+window.addEventListener('online',statFlush);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&isStandalone()&&screenName&&screenName!=='gate')statBoot();});   /* a new day while the app stayed open */
+
+/* ---------- start ---------- */
+/* Updates: the installed app compares its build with version.txt each time it is opened or brought back,
+   and reloads itself (never in the middle of a level) when a newer build is on the site. */
+var BUILD='20261129.17',updateTo='';
+function applyUpdate(){
+  if(!updateTo||screenName==='play')return;
+  try{if(sessionStorage.getItem('bait-upd')===updateTo)return;sessionStorage.setItem('bait-upd',updateTo);}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(updateTo));
+}
+function checkUpdate(){
+  if(location.protocol!=='https:'||!window.fetch)return;
+  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(v){
+    v=(v||'').trim();
+    if(v&&v!==BUILD&&/^[0-9.]+$/.test(v)){updateTo=v;applyUpdate();}
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate();});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+      document.addEventListener('visibilitychange',function(){if(!document.hidden)try{reg.update();}catch(e){}});
+    }).catch(function(){});
+    checkUpdate();
+  });
+}
+/* Some iOS home-screen launches (status bar black-translucent) report 100vh/100dvh/innerHeight a status bar shorter than
+   the screen, leaving an empty strip at the bottom. In an installed iPhone app, when the screen is 20-60 px taller than
+   innerHeight, size the app to the screen (height upright, width on the side); otherwise, when the window is taller
+   than the layout viewport, size it to the window. */
+var fitPx=0;
+function viewH(){return fitPx||window.innerHeight||0;}
+function screenDiag(){try{var p=document.createElement('div');p.style.cssText='position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0';document.body.appendChild(p);var cs=getComputedStyle(p),st=parseInt(cs.paddingTop)||0,sb=parseInt(cs.paddingBottom)||0;p.remove();var vv=window.visualViewport;return 'i'+innerHeight+' c'+document.documentElement.clientHeight+' v'+(vv?Math.round(vv.height):'-')+' s'+screen.height+'x'+screen.width+' f'+(fitPx||0)+' st'+st+' sb'+sb+' a'+(navigator.standalone?1:0);}catch(e){return '';}}
+function fitWindow(){
+  var ih=window.innerHeight||0,iw=window.innerWidth||0,ch=document.documentElement.clientHeight||0,root=document.documentElement,h=0;
+  if(window.navigator.standalone===true&&window.screen){
+    var sh=iw>ih?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),gap=sh-ih;
+    if(gap>=20&&gap<=60)h=sh;
+  }
+  if(!h&&ih-ch>10)h=ih;
+  if(h){fitPx=h;root.style.setProperty('--H',h+'px');root.classList.add('fitH');}
+  else if(fitPx){fitPx=0;root.style.removeProperty('--H');root.classList.remove('fitH');}
+}
+window.addEventListener('resize',fitWindow);window.addEventListener('orientationchange',function(){setTimeout(fitWindow,250);});
+window.addEventListener('pageshow',fitWindow);setTimeout(fitWindow,300);
+function boot(){
+  fitWindow();
+  applyTheme();
+  if(!isStandalone()){show('gate');applyLang();return;}
+  touchStreak();checkAch().forEach(announce);
+  statBoot();
+  if(!save.name){pickAvatar=0;show('hello');applyLang();}
+  else{applyLang();goHome();}
+}
+if(window.matchMedia){
+  var mqApp=window.matchMedia('(display-mode: standalone)');
+  var onMode=function(){if(isStandalone()&&screenName==='gate')boot();};
+  if(mqApp.addEventListener)mqApp.addEventListener('change',onMode);else if(mqApp.addListener)mqApp.addListener(onMode);
+}
+boot();
+})();
+</script>
+</body>
+</html>
